@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const read = path => readFile(join('dist', path), 'utf8');
 const bytes = async path => (await stat(join('dist', path))).size;
@@ -148,9 +149,11 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const critical = await criticalBytes(path, html);
   assert.ok(critical < 50_000, 'Initial HTML/CSS/JS and font exceed 50 KB: ' + critical);
   const social = html.match(/property="og:image" content="https:\/\/aliacode\.com\/([^"]+)"/)?.[1];
-  assert.equal(social, prefix ? 'share/en.jpg' : 'share/pt.jpg');
-  const cover = await bytes(social);
-  assert.ok(cover > 1000 && cover < 250_000);
+  const coverPath = prefix ? 'share/en.jpg' : 'share/pt.jpg';
+  const cover = await readFile(join('dist', coverPath));
+  assert.ok(cover.length > 1000 && cover.length < 250_000);
+  const hash = createHash('sha256').update(cover).digest('hex').slice(0, 12);
+  assert.equal(social, coverPath + '?v=' + hash);
   const fallback = await read(prefix + '404.html');
   assert.ok(fallback.includes('<html lang="' + locale + '"'));
   assert.ok(fallback.includes('name="robots" content="noindex"'));

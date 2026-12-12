@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { company, content, routes, type Locale } from '../content/site';
 
 interface Props { locale: Locale; notFound?: boolean }
@@ -8,6 +10,11 @@ const copy = content[locale];
 const { title, description } = notFound ? copy.notFound : copy;
 const canonical = new URL(routes[locale], Astro.site);
 const social = new URL(locale === 'en' ? '/share/en.jpg' : '/share/pt.jpg', Astro.site);
+// Change the shared image URL only when the cover itself changes.
+if (!notFound) {
+  const bytes = readFileSync('public' + social.pathname);
+  social.searchParams.set('v', createHash('sha256').update(bytes).digest('hex').slice(0, 12));
+}
 const organization = {
   '@context': 'https://schema.org',
   '@type': 'Organization',

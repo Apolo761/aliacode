@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { content, routes, type Locale } from '../src/content/site';
@@ -165,7 +166,14 @@ for (const locale of locales) {
       await expect(page.locator('meta[name=description]')).toHaveAttribute('content', copy.description);
       await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', origin + path);
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', origin + path);
-      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', origin + (locale === 'en' ? '/share/en.jpg' : '/share/pt.jpg'));
+      const cover = locale === 'en' ? '/share/en.jpg' : '/share/pt.jpg';
+      const bytes = await readFile('public' + cover);
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+      const url = cover + '?v=' + hash;
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', origin + url);
+      const image = await page.request.get(url);
+      expect(image.ok()).toBe(true);
+      expect((await image.body()).equals(bytes)).toBe(true);
       for (const [lang, route] of [['pt-BR', '/'], ['en', '/en/'], ['x-default', '/']]) {
         await expect(page.locator('link[hreflang="' + lang + '"]')).toHaveAttribute('href', origin + route);
       }
