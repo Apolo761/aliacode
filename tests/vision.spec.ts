@@ -26,7 +26,7 @@ test('vision loads only on request and detects vehicles locally', async ({page})
   await upload.setInputFiles({name:'invalid.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid')});
   await expect(page.locator('[data-progress]')).toContainText('Não foi possível');
   await expect(page.locator('[data-overlay] .boundary')).toHaveCount(0);
-  await upload.setInputFiles({name:'internal-4882.webp',mimeType:'image/webp',buffer:await readFile('public/ai/voice-v1.webp')});
+  await upload.setInputFiles({name:'internal-4882.webp',mimeType:'image/webp',buffer:await readFile('public/frames/sp-iss-1.webp')});
   await expect(page.locator('#preview')).toHaveAttribute('src',/^blob:/);
   await expect(page.locator('[data-filename]')).toHaveText('Sua foto');
   await run.click();
