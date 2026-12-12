@@ -70,3 +70,29 @@ ORDER BY paginas DESC;
 ```
 
 Os números refletem interações de quem aceitou a medição e podem sofrer perdas de rede. Não permitem deduzir visitantes únicos, a ordem das ações, receita ou economia efetiva de tempo.
+
+## Painel privado de resultados
+
+O [gerador do painel](../scripts/insights.mjs) transforma a consulta de 28 dias em um HTML que funciona sem rede. O arquivo mostra as sete ações por área, permite filtrar idioma e origem e pode ser impresso. Ele fica fora da pasta pública e não precisa de um servidor.
+
+Em um terminal administrativo autorizado na nuvem, com Node e Wrangler autenticado no projeto, use a base do ambiente desejado. Este exemplo consulta a base de preview.
+
+```sh
+set -eu
+umask 077
+output="$(mktemp -d)"
+wrangler d1 execute aliacode-metrics-preview --remote \
+  --command="$(cat scripts/engagement.sql)" --json > "$output/resultado.json"
+node scripts/insights.mjs < "$output/resultado.json" > "$output/painel.html"
+printf '%s\n' "$output/painel.html"
+```
+
+Para medir a versão pública, use a base `aliacode-metrics-production`. Mantenha cada ambiente separado. A exportação do Wrangler e o HTML contêm resultados internos. Não os coloque em `public/`, no repositório nem em artefatos públicos. A filtragem muda a exibição. O arquivo continua contendo todas as linhas agregadas da consulta.
+
+O painel inclui apenas pares de idioma e origem com alguma ação ligada a uma área. Uma consulta vazia pode indicar que um visitante aceitou a medição, mas não interagiu com nenhum cenário. Nesse caso, verifique a consulta de páginas e chamadas acima. Quando há uma ação sem visualizações correspondentes, o painel omite a razão por 100 para evitar um resultado enganoso.
+
+### Como usar os sinais
+
+- Compare campanhas no mesmo período e idioma. Uma campanha com mais cliques em soluções e poucos testes de exceção pode justificar uma revisão do exemplo correspondente.
+- Compare os ajustes da estimativa e os downloads por área. Se houver muita interação e poucos downloads, verifique o texto do botão, o conteúdo oferecido e o funcionamento em celulares.
+- Para validar ganhos de tempo, use uma amostra de trabalho real antes e depois do piloto e acompanhe retrabalho e erros. Os valores privados digitados no simulador nunca entram no painel.
