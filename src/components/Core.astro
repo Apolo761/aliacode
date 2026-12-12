@@ -8,14 +8,16 @@ const { hero } = content[locale];
 <div class="sculpture" data-sculpture>
   <div class="model">
     <picture>
-      <source type="image/avif" sizes="(max-width: 720px) 84vw, (max-width: 1480px) 45vw, 680px"
+      <source data-narrow type="image/avif" media="(max-width: 520px)" srcset="/shapes/atendimento-720.avif" />
+      <source data-narrow type="image/webp" media="(max-width: 520px)" srcset="/shapes/atendimento-640.webp" />
+      <source data-wide type="image/avif" sizes="(max-width: 720px) 84vw, (max-width: 1480px) 45vw, 680px"
         srcset="/shapes/atendimento-720.avif 720w, /shapes/atendimento-1280.avif 1280w" />
       <img
-      width="1280" height="1280" alt="" fetchpriority="high" draggable="false"
-      sizes="(max-width: 720px) 84vw, (max-width: 1480px) 45vw, 680px"
-      srcset="/shapes/atendimento-640.webp 640w, /shapes/atendimento-1280.webp 1280w"
-      src="/shapes/atendimento-640.webp"
-    />
+        width="1280" height="1280" alt="" fetchpriority="high" decoding="async" draggable="false"
+        sizes="(max-width: 720px) 84vw, (max-width: 1480px) 45vw, 680px"
+        srcset="/shapes/atendimento-640.webp 640w, /shapes/atendimento-1280.webp 1280w"
+        src="/shapes/atendimento-640.webp"
+      />
     </picture>
     <canvas hidden aria-hidden="true"></canvas>
     <input class="rotate" type="range" min="-180" max="180" value="0" step="5"

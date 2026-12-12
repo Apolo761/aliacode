@@ -65,7 +65,9 @@ export function sculpture(names: Record<Area, string>) {
     active = area;
     angle.value = '0';
     refresh();
-    root.querySelector('source')!.srcset = `/shapes/${area}-720.avif 720w, /shapes/${area}-1280.avif 1280w`;
+    root.querySelector<HTMLSourceElement>('[data-narrow][type="image/avif"]')!.srcset = '/shapes/' + area + '-720.avif';
+    root.querySelector<HTMLSourceElement>('[data-narrow][type="image/webp"]')!.srcset = '/shapes/' + area + '-640.webp';
+    root.querySelector<HTMLSourceElement>('[data-wide]')!.srcset = `/shapes/${area}-720.avif 720w, /shapes/${area}-1280.avif 1280w`;
     poster.srcset = `/shapes/${area}-640.webp 640w, /shapes/${area}-1280.webp 1280w`;
     poster.src = `/shapes/${area}-640.webp`;
     root.querySelector('[data-figure]')!.textContent = '0' + (areas.indexOf(area) + 1);

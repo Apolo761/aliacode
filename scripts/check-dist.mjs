@@ -13,6 +13,7 @@ const headers = await read('_headers');
 assert.match(headers, /script-src 'self';/);
 assert.match(headers, /frame-ancestors 'none'/);
 assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
+assert.ok(await bytes('wordmark-v1.webp') < 16_000, 'Use the lightweight, lossless wordmark');
 const sitemap = await read('sitemap.xml');
 const origin = 'https://aliacode.com';
 
@@ -20,6 +21,8 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const path = prefix + 'index.html';
   const html = await read(path);
   const home = origin + '/' + prefix;
+  assert.ok(html.includes('href="/wordmark-v1.webp"'));
+  assert.ok(html.includes('media="(max-width: 520px)" srcset="/shapes/atendimento-720.avif"'));
   assert.ok(html.includes('<html lang="' + locale + '"'));
   assert.ok(html.includes('rel="canonical" href="' + home + '"'));
   assert.ok(sitemap.includes('<loc>' + home + '</loc>'));

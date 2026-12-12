@@ -4,7 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 
 test.use({ reducedMotion: 'reduce' });
 
-test('area selection updates the artwork, workflow, inputs and local estimate together', async ({ page }) => {
+test('area selection updates the artwork, workflow, inputs and local estimate together', async ({ page, isMobile }) => {
   const requests: string[] = [];
   page.on('request', req => requests.push(req.url()));
   await page.goto('/?utm_source=partner');
@@ -33,6 +33,7 @@ test('area selection updates the artwork, workflow, inputs and local estimate to
   await expect(page.locator('#time-saved')).toHaveText('60 h');
   expect(requests.some(url => /api\/metrics|\/(brief|silver)\./.test(url))).toBe(false);
   expect(new URL(page.url()).searchParams.size).toBe(2);
+  if (isMobile) expect(requests.some(url => /-1280\.(avif|webp)/.test(url))).toBe(false);
 });
 
 test('switching areas inside the calculator preserves edits, focus and the visible result', async ({ page }) => {
