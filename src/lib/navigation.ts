@@ -1,11 +1,12 @@
-const sectionIds = ['inicio', 'solucoes', 'possibilidades', 'simulador', 'processo', 'sobre', 'perguntas'];
+import { readingOrder } from '../content/site';
 
 export function navigation() {
   const bar = document.querySelector<HTMLElement>('[data-header]')!;
   const menu = bar.querySelector<HTMLDetailsElement>('.mobile-nav')!;
   const toggle = menu.querySelector('summary')!;
   const links = [...bar.querySelectorAll<HTMLAnchorElement>('nav a')];
-  const sections = sectionIds.map(id => document.getElementById(id)!).reverse();
+  const sections = readingOrder.map(id => document.getElementById(id))
+    .filter((section): section is HTMLElement => section !== null).reverse();
 
   // A native disclosure keeps the links usable even if the JS module fails.
   function labels() {
@@ -37,6 +38,7 @@ export function navigation() {
     pending = false;
     const line = bar.offsetHeight + Math.min(96, innerHeight / 5);
     const active = sections.find(section => section.getBoundingClientRect().top <= line);
+    bar.toggleAttribute('data-scrolled', scrollY > 18);
     if (!active || current === active.id) return;
     current = active.id;
     for (const link of links) {
@@ -53,6 +55,7 @@ export function navigation() {
   update();
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
+  window.addEventListener('pageshow', schedule);
   return () => {
     update();
     return current;

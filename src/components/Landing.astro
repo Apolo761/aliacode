@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Integrations from './Integrations.astro';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
 import Logo from './Logo.astro';
@@ -43,30 +44,30 @@ const { solutionsHeading, solutions, process, steps, about, faq, questions, clos
     </section>
 
     <Workflow locale={locale} />
+    <Integrations locale={locale} />
 
     <section class="process section wrap" id="processo" aria-labelledby="process-title">
       <div class="section-intro">
         <p class="eyebrow">{process.eyebrow}</p>
-        <h2 id="process-title">{process.lines[0]}<br /><em>{process.lines[1]}</em></h2>
+        <h2 id="process-title">{process.lines[0]} <em>{process.lines[1]}</em></h2>
       </div>
       <div class="process-grid">
         {steps.map(([title, subtitle, text], i) => <article>
-          <div class="step-top" aria-hidden="true">
-            <span class="index">0{i + 1}</span>
-            <div class={`step-art step-art-${i}`}>{Array.from({length: 5}, () => <i></i>)}</div>
-          </div>
+          <div class="step-top"><span aria-hidden="true">0{i + 1}</span>{subtitle}</div>
           <h3>{title}</h3>
-          <p><strong>{subtitle}</strong> {text}</p>
+          <p>{text}</p>
         </article>)}
       </div>
     </section>
 
     <section class="about wrap section" id="sobre" aria-labelledby="about-title">
-      <div>
-        <p class="eyebrow">{about.eyebrow}</p>
-        <h2 id="about-title">{about.lines[0]}<br /><em>{about.lines[1]}</em></h2>
-      </div>
+      <picture>
+        <source type="image/avif" srcset="/frames/studio-1.avif" />
+        <img src="/frames/studio-1.webp" width="840" height="1050" alt="" loading="lazy" decoding="async" />
+      </picture>
       <div class="about-copy">
+        <p class="eyebrow">{about.eyebrow}</p>
+        <h2 id="about-title">{about.lines[0]} <em>{about.lines[1]}</em></h2>
         <p>{about.intro}</p>
         <p>{about.description}</p>
       </div>
@@ -75,7 +76,7 @@ const { solutionsHeading, solutions, process, steps, about, faq, questions, clos
     <section class="faq wrap section" id="perguntas" aria-labelledby="faq-title">
       <div>
         <p class="eyebrow">{faq.eyebrow}</p>
-        <h2 id="faq-title">{faq.lines[0]}<br /><em>{faq.lines[1]}</em></h2>
+        <h2 id="faq-title">{faq.lines[0]} <em>{faq.lines[1]}</em></h2>
       </div>
       <div class="faq-list">
         {questions.map(([question, answer]) => (

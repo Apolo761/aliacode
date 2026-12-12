@@ -1,0 +1,109 @@
+---
+import type { Locale } from '../content/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const content = {
+  'pt-BR': {
+    label: 'Integrações', title: 'Um pedido passa por quatro sistemas.',
+    intro: 'Escolha uma etapa para ver quais dados a AliaCode conecta, da compra até a resposta ao cliente.',
+    group: 'Etapas do pedido', order: 'Pedido', demo: 'Exemplo', record: 'Registro', time: 'Horário',
+    stages: [
+      ['Loja virtual', 'Compra confirmada', '08h04', 'A loja gera um número para o pedido assim que o pagamento é aprovado. Esse número acompanha a compra até a entrega.'],
+      ['Sistema de gestão', 'Estoque reservado', '08h06', 'O sistema recebe os itens do pedido e reserva a quantidade certa. A equipe de expedição já pode separar o pacote.'],
+      ['Transportadora', 'Saiu para entrega', '09h10', 'A transportadora atualiza o rastreio. A loja recebe a previsão de entrega e vincula o horário ao pedido original.'],
+      ['Atendimento', 'Previsão consultada', '09h14', 'Depois de confirmar a identidade do cliente, o agente consulta o último registro e informa que o pacote chega hoje até as 18h.'],
+    ],
+  },
+  en: {
+    label: 'Integrations', title: 'One order travels through four systems.',
+    intro: 'Choose a step to see how AliaCode connects the data from checkout to the customer’s next question.',
+    group: 'Order stages', order: 'Order', demo: 'Example', record: 'Status', time: 'Time',
+    stages: [
+      ['Online store', 'Payment confirmed', '08:04', 'The store assigns an order number once payment clears. That number stays with the purchase through delivery.'],
+      ['ERP', 'Stock reserved', '08:06', 'The system receives the list of items and reserves the right quantities. The warehouse team can start packing.'],
+      ['Carrier', 'Out for delivery', '09:10', 'The carrier updates the tracking record. The store receives the delivery estimate and matches it to the original order.'],
+      ['Customer service', 'Estimate retrieved', '09:14', 'After verifying the customer’s identity, the agent checks the latest update and lets them know the parcel is due by 6 pm today.'],
+    ],
+  },
+}[locale];
+---
+<section class="connections section wrap" id="integracoes" aria-labelledby="connection-title">
+  <div class="section-intro">
+    <p class="eyebrow">{content.label}</p>
+    <h2 id="connection-title">{content.title}</h2>
+    <p>{content.intro}</p>
+  </div>
+  <div class="tracking-board">
+    <div class="route" role="radiogroup" aria-label={content.group}>
+      {content.stages.map(([name], i) => <label>
+        <input type="radio" name="station" checked={i === 0} aria-controls={'record-' + i} />
+        <span aria-hidden="true">0{i+1}</span>{name}
+      </label>)}
+    </div>
+    <div class="ticket" aria-live="polite" aria-atomic="true">
+      <div class="ticket-header">
+        <span>{content.order} #1048</span>
+        <span>{content.demo}</span>
+      </div>
+      {content.stages.map(([, status, time, text], i) =>
+        <div id={'record-' + i} class="record">
+          <dl>
+            <div><dt>{content.record}</dt><dd>{status}</dd></div>
+            <div><dt>{content.time}</dt><dd>{time}</dd></div>
+          </dl>
+          <p>{text}</p>
+        </div>
+      )}
+      <div class="barcode" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .connections { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: center; gap: 6%; }
+  .connections .section-intro { margin: 0; }
+  .section-intro p:last-child { max-width: 39ch; color: var(--silver); font-size: clamp(17px, 1.37vw, 21px); margin-top: 24px; line-height: 1.55; }
+  .tracking-board {
+    display: grid; gap: 28px; padding: clamp(24px, 3.4vw, 68px);
+    background-color: #151515; background-image: radial-gradient(#383838 0.85px,transparent 1px);
+    background-size: 12px 12px;
+  }
+  .route { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .route label { cursor: pointer; position: relative; color: #bdbdbd; font-size: 14px; line-height: 1.4; padding-bottom: 12px; border-bottom: 2px solid #474747; }
+  .route input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .route label:has(:focus-visible) { outline: 2px solid; outline-offset: 3px; }
+  .route label:has(:checked), .route label:hover { border-color: white; color: white; }
+  .route span { display: block; margin-bottom: 9px; font-size: 18px; font-weight: 550; }
+  .ticket { padding: clamp(20px, 2.4vw, 40px); background: #f5f5f3; color: var(--ink); position: relative; }
+  .ticket-header, dl { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .ticket-header { padding-bottom: 22px; border-bottom: 1px dashed #929292; font-size: clamp(22px, 2.35vw, 34px); letter-spacing: -.05em; font-weight: 550; }
+  .ticket-header span + span, dt { font-size: 14px; color: #515151; letter-spacing: 0; font-weight: 450; }
+  dl { margin: 24px 0 16px; }
+  dd { margin: 6px 0 0; font-size: clamp(18px, 1.4vw, 22px); font-weight: 550; letter-spacing: -.03em; }
+  .record { grid-area: 2/1; }
+  .record p { font-size: 16px; line-height: 1.55; color: #383838; }
+  .barcode { margin-top: 24px; height: 38px; background: repeating-linear-gradient(to right,#111 0 2px,transparent 2px 5px,#111 5px 6px,transparent 6px 9px,#111 9px 13px, transparent 13px 15px, #111 15px 16px, transparent 16px 21px); }
+  @supports selector(:has(*)) {
+    .ticket { display: grid; }
+    .record { visibility: hidden; }
+    .tracking-board:has(label:nth-child(1) :checked) #record-0,
+    .tracking-board:has(label:nth-child(2) :checked) #record-1,
+    .tracking-board:has(label:nth-child(3) :checked) #record-2,
+    .tracking-board:has(label:nth-child(4) :checked) #record-3 { visibility: visible; animation: ticket-in .3s ease-out; }
+  }
+  @supports not selector(:has(*)) { .route { display: none; } }
+  @keyframes ticket-in { from { transform: translateY(6px); opacity: .45; } }
+  @media(max-width:1100px) {
+    .connections { grid-template-columns: 1fr; gap: 42px; }
+    .connections h2 { max-width: 16ch; }
+    .route label { font-size: 15px; }
+  }
+  @media(max-width:630px) {
+    .tracking-board { padding: 22px var(--gutter) 30px; margin-inline: calc(-1 * var(--gutter)); }
+    .route { grid-template-columns: repeat(2,1fr); gap: 8px 16px; }
+    .route label { font-size: 13px; min-height: 48px; padding-block: 8px; display: flex; gap: 8px; align-items: center; }
+    .route span { font-size: 12px; margin: 0; }
+    .record p { font-size: 15px; }
+  }
+</style>

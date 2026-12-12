@@ -1,34 +1,37 @@
 ---
 import Arrow from './Arrow.astro';
-import Core from './Core.astro';
-import AreaIcon from './AreaIcon.astro';
+import Avenue from './Avenue.astro';
+import Logo from './Logo.astro';
 import { areaNames, areas, content, type Locale } from '../content/site';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const { hero } = content[locale];
 ---
-<section class="hero wrap" id="inicio" aria-labelledby="hero-title">
-  <div class="hero-stage">
+<section class="hero" id="inicio" aria-labelledby="hero-title">
+  <Avenue motion />
+  <div class="hero-stage wrap">
     <div class="hero-copy">
-      <p class="eyebrow"><span class="signal" aria-hidden="true"></span>{hero.eyebrow}</p>
-      <h1 id="hero-title">{hero.lines[0]}<br />{hero.lines[1]}<br /><em>{hero.lines[2]}</em></h1>
-      <p class="lead" aria-live="polite" data-hero-description>{hero.description}</p>
+      <p class="eyebrow">{hero.eyebrow}</p>
+      <h1 id="hero-title"><span>{hero.lines[0]}</span>{' '}<span>{hero.lines[1]}</span></h1>
+      <p class="lead" id="hero-description" aria-live="polite" data-hero-description>{hero.description}</p>
       <div class="hero-actions">
         <a class="button button-light" href="#possibilidades" data-metric="hero">{hero.cta}<Arrow diagonal /></a>
         <a class="text-link down" href="#solucoes">{hero.more}<Arrow /></a>
       </div>
     </div>
-    <Core locale={locale} />
   </div>
-  <div class="segments" role="group" aria-label={hero.choose} hidden data-segments>
-    <p class="eyebrow" aria-hidden="true">{hero.choose}<Arrow /></p>
-    {areas.map((area, index) =>
-      <button type="button" data-metric="segment" data-segment={area} data-description={hero.descriptions[area]}
-        aria-pressed={index === 0 ? 'true' : 'false'}>
-        <AreaIcon area={area} />
-        {areaNames[locale][area]}
-      </button>
-    )}
+  <div class="segment-rail wrap">
+    <div class="segments" role="group" aria-label={hero.choose} hidden data-segments>
+      <p aria-hidden="true">{hero.choose}</p>
+      {areas.map((area, index) =>
+        <button type="button" data-metric="segment" data-segment={area} data-description={hero.descriptions[area]}
+          aria-pressed={index === 0 ? 'true' : 'false'} aria-controls="hero-description scenario-stage simulador">
+          <span aria-hidden="true">0{index+1}</span>
+          {areaNames[locale][area]}<Arrow diagonal />
+        </button>
+      )}
+    </div>
   </div>
+  <div class="overture" aria-hidden="true"><Logo large /></div>
 </section>

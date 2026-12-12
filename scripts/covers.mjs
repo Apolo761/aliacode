@@ -1,36 +1,36 @@
-// Run on the VPS after the static build. The covers use the same artwork and type as the homepage.
+// Run on the VPS after the static build. The covers use the homepage artwork and type.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
 const baseURL = process.env.BASE_URL;
-if (!baseURL) throw new Error('Set BASE_URL to the running preview on the VPS.');
+if (!baseURL || !['127.0.0.1', 'localhost'].includes(new URL(baseURL).hostname)) {
+  throw new Error('Set BASE_URL to the running preview on the VPS loopback interface.');
+}
 const browser = await chromium.launch();
 try {
   await mkdir('public/share', { recursive: true });
   for (const [lang, path] of [['pt', '/'], ['en', '/en/']]) {
-    const page = await browser.newPage({ baseURL, viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });
+    // Only the isolated local cover capture needs to inject print styles.
+    const page = await browser.newPage({ baseURL, viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce', bypassCSP: true });
     await page.goto(path);
     await page.addStyleTag({ content: `
-      body { margin: 0; background: var(--ink); }
+      body { margin:0; background:var(--ink); }
       header.site-header { position:absolute; left:64px; top:46px; border:0; background:transparent; }
-      header.site-header .nav-shell { width:auto; min-height:0; }
-      .brand .wordmark { width:200px; }
-      .nav-shell > :not(.brand), .hero-copy > :not(h1), .art-caption, .segments,
+      header.site-header .nav-shell { margin:0; width:auto; min-height:0; }
+      .brand .wordmark { width:180px; }
+      .nav-shell > :not(.brand), .hero-copy > :not(h1, .eyebrow), .segment-rail,
       .hero ~ *, footer { display:none !important; }
-      .hero.wrap { width:100%; padding-inline:64px; }
-      .hero-stage { min-height:630px; height:630px; padding:0; }
-      .hero-copy { margin-top:28px; }
-      .hero-copy h1 { font-size:92px; }
-      .sculpture .model { width:580px; left:50%; top:50%; }
-      .hero-stage::after { content:'aliacode.com'; font-size:23px; color:#bbb; position:absolute; bottom:52px; }
+      .hero { min-height:630px; height:630px; padding:0; }
+      .hero-stage { width:100%; padding:0 64px; }
+      .hero-copy h1 { font-size:84px; }
+      .hero-copy .eyebrow { font-size:21px; }
+      .hero-stage::after { content:'aliacode.com'; font-size:22px; color:#ccc; position:absolute; bottom:52px; }
     `});
     await page.evaluate(async () => {
-      const poster = document.querySelector('.model img');
-      poster.sizes = '1150px';
-      await poster.decode();
+      await document.querySelector('.avenue img').decode();
       await document.fonts.ready;
     });
-    await page.screenshot({ path: 'public/share/' + lang + '.jpg', quality: 92 });
+    await page.screenshot({ path: 'public/share/' + lang + '.jpg', quality: 89 });
     await page.close();
   }
 } finally {

@@ -4,15 +4,24 @@ import { PDFDocument } from 'pdf-lib';
 
 test.use({ reducedMotion: 'reduce' });
 
-test('area selection updates the artwork, workflow, inputs and local estimate together', async ({ page, isMobile }) => {
+test('area selection updates the introduction, workflow, inputs and estimate together', async ({ page, isMobile }) => {
   const requests: string[] = [];
   page.on('request', req => requests.push(req.url()));
   await page.goto('/?utm_source=partner');
+  const image = page.locator('.hero .avenue img');
+  await expect(image).toBeVisible();
+  const photo = await image.evaluate(async (element: HTMLImageElement) => {
+    await element.decode();
+    return new URL(element.currentSrc).pathname;
+  });
+  expect(photo).toMatch(isMobile ? /^\/frames\/avenida-m-1\.(avif|webp)$/ : /^\/frames\/avenida(-s)?-1\.(avif|webp)$/);
+  if (isMobile) expect(requests.filter(url => /\/frames\/avenida(-s)?-1\./.test(url))).toEqual([]);
   await page.locator('[data-segment="operacao"]').click();
-  await expect(page.locator('[data-figure-area]')).toHaveText('Operação');
+  await expect(page.locator('[data-hero-description]')).toContainText('entrada de documentos');
+  await expect(page.locator('[data-run-area="operacao"]')).toBeVisible();
+  await expect(page.locator('[data-current-area]')).toHaveValue('operacao');
   await expect(page.locator('[data-scenario="operacao"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#time-saved')).toHaveText('60 h');
-  await expect.poll(() => page.locator('.model img').evaluate(image => (image as HTMLImageElement).currentSrc)).toContain('operacao-');
   await page.locator('#volume').fill('100');
   await page.locator('#minutes').fill('7');
   await page.locator('#percent').fill('25');
@@ -33,7 +42,30 @@ test('area selection updates the artwork, workflow, inputs and local estimate to
   await expect(page.locator('#time-saved')).toHaveText('60 h');
   expect(requests.some(url => /api\/metrics|\/(brief|silver)\./.test(url))).toBe(false);
   expect(new URL(page.url()).searchParams.size).toBe(2);
-  if (isMobile) expect(requests.some(url => /-1280\.(avif|webp)/.test(url))).toBe(false);
+});
+
+test('reselecting the same area keeps an unfinished estimate and the active exception', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-branch]').click();
+  await expect(page.locator('#scenario-tag')).toHaveText('Atendimento humano');
+  await page.locator('#volume').fill('222');
+  await page.locator('#minutes').fill('');
+  // The first explicit selection also replaces the generic introduction.
+  for (const action of ['segment', 'scenario', 'solution']) {
+    await page.locator('[data-' + action + '="atendimento"]').click();
+    await expect(page.locator('#scenario-tag')).toHaveText('Atendimento humano');
+    await expect(page.locator('#volume')).toHaveValue('222');
+    await expect(page.locator('#minutes')).toHaveValue('');
+    await expect(page.locator('#minutes')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#time-saved')).toHaveText('—');
+    await expect(page.locator('[data-download]')).toBeDisabled();
+  }
+  await page.locator('#minutes').fill('5');
+  await expect(page.locator('#time-saved')).toHaveText('7 h 24 min');
+  await expect(page.locator('[data-download]')).toBeEnabled();
+  await page.locator('[data-scenario="operacao"]').click();
+  await expect(page.locator('.run-header .standard-label')).toBeVisible();
+  await expect(page.locator('#time-saved')).toHaveText('60 h');
 });
 
 test('switching areas inside the calculator preserves edits, focus and the visible result', async ({ page }) => {
@@ -160,21 +192,44 @@ test('the menu and static examples survive a missing JS module', async ({ page, 
   await expect(page.locator('#caso-conhecimento')).toBeInViewport();
   await expect(page.locator('.static-case')).toHaveCount(3);
   await expect(page.locator('[data-estimate-volume]')).toBeHidden();
-  await expect(page.locator('.model img')).toBeVisible();
+  await expect(page.locator('.avenue img')).toBeVisible();
 });
 
-test('WebGL is optional, with no dependency on idle animations', async ({ page }) => {
+test('navigation, branding and the calculator survive a missing photograph', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const failed = page.waitForEvent('requestfailed', request => request.url().includes('/frames/avenida'));
+  await page.route('**/frames/**', route => route.abort('failed'));
+  await page.goto('/');
+  await failed;
+  await expect(page.locator('.brand svg')).toBeVisible();
+  await expect(page.locator('#hero-title')).toBeVisible();
+  await page.locator('.hero a[href="#possibilidades"]').click();
+  await expect(page.locator('#possibilidades')).toBeInViewport();
+  await page.locator('[data-scenario="operacao"]').click();
+  await page.locator('.scenario-actions a[href="#simulador"]').click();
+  await expect(page.locator('#simulador')).toBeInViewport();
+  await page.locator('#volume').fill('300');
+  await expect(page.locator('#time-saved')).toHaveText('30 h');
+  expect(errors).toEqual([]);
+});
+
+test('works without WebGL and skips the intro with reduced motion', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, ...args: unknown[]) {
-      return args[0] === 'webgl2' ? null : Reflect.apply(original, this, args);
+      return /webgl/.test(String(args[0])) ? null : Reflect.apply(original, this, args);
     } as typeof original;
   });
   await page.goto('/');
   await expect(page.locator('[data-segments]')).toBeVisible();
-  if (await page.locator('.reset-view').isVisible()) await page.locator('.reset-view').click();
-  await expect(page.locator('.reset-view')).toBeHidden();
-  await expect(page.locator('.model img')).toBeVisible();
+  await expect(page.locator('.hero canvas')).toHaveCount(0);
+  await expect(page.locator('.avenue img')).toBeVisible();
+  const intro = page.locator('.overture');
+  await expect(intro).toHaveAttribute('aria-hidden', 'true');
+  expect(await intro.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.locator('.hero-actions .button').click();
+  await expect(page.locator('#possibilidades')).toBeInViewport();
   await page.locator('[data-segment="conhecimento"]').click();
   await expect(page.locator('#scenario-title')).toContainText('regra de troca');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -186,11 +241,11 @@ test('no horizontal scrolling at each responsive boundary', async ({ page, isMob
   await page.locator('#volume').fill('9999');
   await page.locator('#minutes').fill('119');
   await page.locator('#percent').fill('99');
-  for (const width of (isMobile ? [320, 350, 375, 390, 414, 600, 720] : [721, 768, 780, 781, 920, 921, 1024, 1280, 1920])) {
+  for (const width of (isMobile ? [320, 350, 375, 390, 414, 600, 630, 631, 700, 701, 720] : [721, 768, 780, 781, 920, 921, 1024, 1100, 1101, 1280, 1920])) {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(() => document.fonts.ready);
     const overflow = await page.evaluate(() => {
-      const items = ['.hero-stage', '.hero-actions', '.segments', '.scenario-buttons', '.calculator', '.projection', '.footer-meta'];
+      const items = ['.hero-stage', '.hero-actions', '.segments', '.scenario-buttons', '.calculator', '.projection', '.tracking-board', '.ticket', '.footer-meta'];
       return [document.documentElement, ...items.map(selector => document.querySelector(selector)!)]
         .filter(el => el.scrollWidth > el.clientWidth + 1)
         .map(el => [el.className, el.clientWidth, el.scrollWidth]);

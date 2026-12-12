@@ -20,7 +20,7 @@ const payload = { examples, names, copy };
   <div class="wrap section">
     <div class="section-intro">
       <p class="eyebrow">{copy.eyebrow}</p>
-      <h2 id="workflow-title">{copy.heading[0]} <em>{copy.heading[1]}</em></h2>
+      <h2 id="workflow-title">{copy.heading}</h2>
     </div>
 
     <div data-static>
@@ -37,16 +37,18 @@ const payload = { examples, names, copy };
           ))}
         </article>
       ))}
+      <p class="demo-note">{copy.note}</p>
     </div>
 
     <div class="live-workflow" data-interactive hidden>
       <div class="scenario-buttons" role="group" aria-label={copy.choose}>
         {areas.map((area, i) =>
           <button type="button" data-scenario={area} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="scenario-stage">
-            <AreaIcon area={area} />{names[area]}
+            <AreaIcon area={area} />{names[area]}<Arrow />
           </button>
         )}
       </div>
+
       <div id="scenario-stage" class="scenario-stage">
         <div class="scenario-intro">
           <div aria-live="polite" aria-atomic="true">
@@ -63,11 +65,26 @@ const payload = { examples, names, copy };
             <a class="text-link down" data-metric="nav" href="#simulador">{copy.estimateLink}<Arrow /></a>
           </div>
         </div>
+
         <div class="scenario-flow">
+          <div class="run-header">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true">
+              <path d="M2 12h5l3.5-9 4 18 3.5-9h4" />
+            </svg>
+            {areas.map(area => <span data-run-area={area}>{copy.records[area]}</span>)}
+            <span class="standard-label">{copy.standardLabel}</span>
+            <span class="exception-label">{copy.exceptionLabel}</span>
+          </div>
           <ol id="flow" aria-live="polite" aria-atomic="true">
             {(['input', 'action', 'output'] as const).map((key, i) => (
               <li>
-                <span class="flow-index" aria-hidden="true">0{i + 1}</span>
+                <div class="flow-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    {key === 'input' && <path d="M3 14l3-9h12l3 9v5H3zM3 14h5l1 2h6l1-2h5M12 7v5m-2-2 2 2 2-2" />}
+                    {key === 'action' && <><circle cx="10" cy="10" r="6.7" /><path d="m15 15 6 6M7.5 10l1.8 1.8 3.5-3.5" /></>}
+                    {key === 'output' && <><path class="standard-label" d="m4 12 5 5L20 6" /><path class="exception-label" d="M12 5v9m0 4v1" /></>}
+                  </svg>
+                </div>
                 <div>
                   <h4>{copy.steps[i]}</h4>
                   <p id={`scenario-${key}`}>{initial.regular[key]}</p>
@@ -80,72 +97,92 @@ const payload = { examples, names, copy };
         </div>
       </div>
     </div>
+  </div>
+</section>
 
-    <div id="simulador" tabindex="-1">
-      <div class="calculator" data-interactive hidden>
-        <div class="calculator-inputs">
-          <div class="area-picker eyebrow">
-            <span class="signal" aria-hidden="true"></span>
-            <select aria-label={copy.chooseArea} data-current-area>
+<section id="simulador" class="estimator" tabindex="-1" aria-labelledby="calculator-title">
+  <div class="wrap section">
+    <div class="section-intro">
+      <p class="eyebrow">{copy.simulatorLabel}</p>
+      <h2 id="calculator-title">{copy.calculator}</h2>
+    </div>
+
+    <div class="calculator" data-interactive hidden>
+      <div class="calculator-inputs">
+        <div class="area-row">
+          <label for="calculator-area">{copy.chooseArea}</label>
+          <div class="area-picker">
+            <select id="calculator-area" data-current-area>
               {areas.map(area => <option value={area}>{names[area]}</option>)}
             </select>
             <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true">
               <path d="m1 1.5 5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none" />
             </svg>
           </div>
-          <h3>{copy.calculator}</h3>
-          <p>{copy.hint}</p>
-          <div class="quick-estimate" aria-hidden="true">
-            <span>{copy.saved}</span>
-            <strong data-quick-estimate>{duration(time.saved, locale)}</strong>
-          </div>
-          {fields.map(field => {
-            const [min, max] = bounds[field];
-            const props = { min, max, step: 1, value: inputs[field] };
-            return (
-              <div class="parameter">
-                <label for={field} id={`label-${field}`}>{copy.fields[field]}</label>
-                <div class="number">
-                  <input id={field} type="number" inputmode="numeric" autocomplete="off" required {...props}
-                    data-estimate-volume={field === 'volume' ? '' : undefined} aria-describedby={`unit-${field}`} />
-                  <span id={`unit-${field}`}>{copy.units[field]}</span>
-                </div>
-                <input type="range" id={`range-${field}`} aria-labelledby={`label-${field}`}
-                  aria-describedby={`unit-${field}`} {...props} />
-                <small id={`error-${field}`} role="alert" hidden>{copy.invalid} {min}–{max}.</small>
+        </div>
+        <p class="estimate-hint">{copy.hint}</p>
+        <div class="quick-estimate" aria-hidden="true">
+          <span>{copy.saved}</span>
+          <strong data-quick-estimate>{duration(time.saved, locale)}</strong>
+        </div>
+        {fields.map(field => {
+          const [min, max] = bounds[field];
+          const props = { min, max, step: 1, value: inputs[field] };
+          return (
+            <div class="parameter">
+              <label for={field} id={`label-${field}`}>{copy.fields[field]}</label>
+              <div class="number">
+                <input id={field} type="number" inputmode="numeric" autocomplete="off" required {...props}
+                  data-estimate-volume={field === 'volume' ? '' : undefined} aria-describedby={`unit-${field}`} />
+                <span id={`unit-${field}`}>{copy.units[field]}</span>
               </div>
-            );
-          })}
-          <button type="button" data-reset>{copy.reset}</button>
-        </div>
-        <div class="projection">
-          <div aria-live="polite" aria-atomic="true">
-            <h4>{copy.saved}</h4>
-            <strong id="time-saved">{duration(time.saved, locale)}</strong>
-            <div class="time-compare">
-              <div><span>{copy.before}</span> <span id="time-before">{duration(time.before, locale)}</span></div>
-              <div class="meter" aria-hidden="true"></div>
-              <div><span>{copy.after}</span> <span id="time-after">{duration(time.after, locale)}</span></div>
-              <div class="meter" aria-hidden="true"><span data-projected-bar></span></div>
+              <input type="range" id={`range-${field}`} aria-labelledby={`label-${field}`}
+                aria-describedby={`unit-${field}`} {...props} />
+              <small id={`error-${field}`} role="alert" hidden>{copy.invalid} {min}–{max}.</small>
             </div>
+          );
+        })}
+        <button type="button" data-reset>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10a8 8 0 1 1 1 6M4 4v6h6" />
+          </svg>
+          {copy.reset}
+        </button>
+      </div>
+
+      <div class="projection">
+        <div aria-live="polite" aria-atomic="true">
+          <h3>{copy.saved}</h3>
+          <strong id="time-saved">{duration(time.saved, locale)}</strong>
+          <div class="time-compare">
+            <div><span>{copy.before}</span> <span id="time-before">{duration(time.before, locale)}</span></div>
+            <div class="meter" aria-hidden="true"></div>
+            <div><span>{copy.after}</span> <span id="time-after">{duration(time.after, locale)}</span></div>
+            <div class="meter" aria-hidden="true"><span data-projected-bar></span></div>
           </div>
-          <details class="formula">
-            <summary>{copy.formula}<span aria-hidden="true"></span></summary>
-            <p>{copy.limits}</p>
-          </details>
-          <div class="result-actions">
-            <button type="button" class="button button-light down" data-download>{copy.download}<Arrow /></button>
-            <button type="button" class="text-link" data-share>{copy.share}</button>
-          </div>
-          <p class="privacy">{copy.privacy} <a hidden data-consent-link href="#preferencias">{copy.consent}</a></p>
-          <p role="status" class="status" data-share-status></p>
-          <input type="text" readonly hidden data-fallback aria-label={copy.fallback} />
         </div>
+        <details class="formula">
+          <summary>{copy.formula}<span aria-hidden="true"></span></summary>
+          <p>{copy.limits}</p>
+        </details>
+        <div class="result-actions">
+          <button type="button" class="button button-light down" data-download>{copy.download}<Arrow /></button>
+          <button type="button" class="text-link" data-share>
+            <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="m9 15 6-6m-2-3 1-1a4.24 4.24 0 1 1 6 6l-3 3a4.24 4.24 0 0 1-6 0m0 4-1 1a4.24 4.24 0 1 1-6-6l3-3a4.24 4.24 0 0 1 6 0" />
+            </svg>
+            {copy.share}
+          </button>
+        </div>
+        <p class="privacy">{copy.privacy} <a hidden data-consent-link href="#preferencias">{copy.consent}</a></p>
+        <p role="status" class="status" data-share-status></p>
+        <input type="text" readonly hidden data-fallback aria-label={copy.fallback} />
       </div>
-      <div data-static>
-        <p class="no-script">{copy.noScript}</p>
-        <p>{copy.limits}</p>
-      </div>
+    </div>
+
+    <div data-static>
+      <p class="no-script">{copy.noScript}</p>
+      <p>{copy.limits}</p>
     </div>
   </div>
   <script type="application/json" id="workflow-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />

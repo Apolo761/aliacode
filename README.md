@@ -4,10 +4,12 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-- A escolha entre Atendimento, Operação e Conhecimento muda a ilustração, o exemplo e as premissas do simulador. Um link como [conferência de notas](https://aliacode.com/?area=operacao#caso-operacao) também abre o exemplo correto sem JavaScript.
+- A escolha entre Atendimento, Operação e Conhecimento muda o texto de abertura, o exemplo e as premissas do simulador. Um link como [conferência de notas](https://aliacode.com/?area=operacao#caso-operacao) também abre o exemplo correto sem JavaScript.
 - Cada área tem uma situação comum e uma exceção. Os exemplos são ilustrativos. Nenhuma solicitação é enviada a um modelo de IA ou a sistemas externos.
 - O simulador compara o tempo mensal antes e depois de uma redução hipotética. Cada área mantém seus próprios valores durante a página atual. O link compartilhado leva apenas ao exemplo. O PDF inclui os números escolhidos e é gerado no navegador.
-- A identidade é monocromática, com o arquivo original do logo preservado. As famílias Inter e Newsreader são servidas pelo site com suas licenças em `public/fonts/`. A escultura usa imagens responsivas e carrega a versão WebGL sob demanda.
+- A abertura usa a marca em SVG, uma fotografia responsiva e animações breves em CSS. O texto e os links permanecem disponíveis durante o movimento. A preferência por movimento reduzido mantém a cena estática.
+- A família Inter é servida pelo site com licença em `public/fonts/`. O arquivo v3 contém o subconjunto latino com os pesos de 400 a 650 e tamanho óptico de 16 pontos. O navegador escolhe entre AVIF e WebP e faz uma única solicitação de foto na abertura.
+- Em Integrações, o visitante pode acompanhar quatro etapas do pedido fictício 1048. A seção funciona sem JavaScript. As duas imagens são ilustrações geradas por IA e não representam clientes, funcionários nem instalações da empresa.
 - A página não contém formulário comercial, e-mail ou WhatsApp. A razão social e o CNPJ estão no rodapé.
 
 ## Onde editar
@@ -19,7 +21,7 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 | Composição e navegação | [Landing.astro](src/components/Landing.astro), [Header.astro](src/components/Header.astro), [experience.ts](src/lib/experience.ts) |
 | Aparência e comportamento responsivo | [global.css](src/styles/global.css), [workflow.css](src/styles/workflow.css) |
 | Cálculo e limites | [estimator.ts](src/lib/estimator.ts) |
-| PDF, arte e carregamento sob demanda | [brief.ts](src/lib/brief.ts), [sculpture.ts](src/lib/sculpture.ts), [silver.ts](src/lib/silver.ts) |
+| PDF, abertura e integrações | [brief.ts](src/lib/brief.ts), [Avenue.astro](src/components/Avenue.astro), [Integrations.astro](src/components/Integrations.astro) |
 | Metadados e políticas de resposta | [Layout.astro](src/layouts/Layout.astro), [_headers](public/_headers), [_routes.json](public/_routes.json) |
 
 ## Validação na nuvem
@@ -42,10 +44,11 @@ Sem `BASE_URL`, o Playwright inicia e encerra o preview estático. Ele cobre des
 export BASE_URL="https://<id-do-preview>.aliacode.pages.dev"
 npx playwright install --with-deps firefox webkit
 CROSS_BROWSER=true npm run test:e2e -- --workers=1
+TYPOGRAPHY=1 npm run test:e2e -- tests/typography.spec.ts --project=desktop --workers=1
 SAMPLES=3 npm run --silent measure > medidas.json
 ```
 
-O laboratório mede carregamentos com cache frio, deslocamento visual, bytes e interação. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o preview estático da VPS, confira as duas imagens e compile novamente.
+O laboratório mede carregamentos com cache frio, deslocamento visual, bytes e interação. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o endereço de loopback do preview na VPS, confira as duas imagens e compile novamente.
 
 ## Publicação e reversão
 

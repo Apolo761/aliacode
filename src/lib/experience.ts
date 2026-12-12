@@ -1,8 +1,7 @@
-import { areas, type Area, type Locale } from '../content/site';
+import { areas, readingOrder, type Area, type Locale } from '../content/site';
 import type { Scenario, workflowCopy } from '../content/workflows';
 import { calculator } from './calculator';
 import { trackMetric } from './metrics';
-import { sculpture } from './sculpture';
 
 type Data = {
   examples: Record<Area, Scenario>;
@@ -22,23 +21,22 @@ export function initExperience(readingSection: () => string) {
   const branch = document.querySelector<HTMLButtonElement>('[data-branch]')!;
   const description = document.querySelector<HTMLElement>('[data-hero-description]')!;
   const intro = description.textContent;
-  const art = sculpture(names);
+  let initialized = false;
   let active: Area = 'atendimento';
   let alternate = false;
   const flow = () => examples[active][alternate ? 'exception' : 'regular'];
   const simulator = calculator({ locale, copy, examples, names, flow });
 
   // Only carry a known area and section across languages. Discard arbitrary URL data.
-  let scrolled = false;
-  const sections = ['inicio', 'solucoes', 'possibilidades', 'simulador', 'processo', 'sobre', 'perguntas'];
-  function syncLanguages(manual = false) {
+  const languages = document.querySelector<HTMLElement>('.language-switch')!;
+  const links = languages.querySelectorAll<HTMLAnchorElement>('[data-language-path]');
+  function syncLanguages(useViewport = false) {
     const area = areaFromUrl();
-    const explicit = location.hash.slice(1);
-    const visible = manual && (scrolled || !explicit) ? readingSection() : '';
-    const hash = visible || explicit;
-    const section = hash !== 'inicio' && sections.includes(hash) ? '#' + hash : '';
-    document.querySelectorAll<HTMLAnchorElement>('[data-language-path]').forEach(link => {
-      link.href = link.dataset.languagePath! + (area ? '?area=' + area : '') + section;
+    const hash = (useViewport && readingSection()) || location.hash.slice(1);
+    const section = hash !== 'inicio' && readingOrder.some(id => id === hash) ? '#' + hash : '';
+    links.forEach(link => {
+      const href = link.dataset.languagePath! + (area ? '?area=' + area : '') + section;
+      if (link.getAttribute('href') !== href) link.setAttribute('href', href);
     });
   }
 
@@ -52,25 +50,28 @@ export function initExperience(readingSection: () => string) {
   }
 
   function select(area: Area, explicit: boolean) {
-    const changed = active !== area;
+    // The generic introduction and the explicit first area share a workflow.
+    // Back/forward can change just the introduction. Keep edits and the exception.
+    const segment = buttons.find(button => button.dataset.segment === area);
+    const lead = explicit ? segment?.dataset.description ?? intro : intro;
+    if (description.textContent !== lead) description.textContent = lead;
+    syncLanguages();
+    if (initialized && active === area) return;
+    initialized = true;
     active = area;
     for (const button of buttons) {
       const selected = (button.dataset.scenario ?? button.dataset.segment) === area;
       button.setAttribute('aria-pressed', String(selected));
-      if (selected && button.dataset.segment) {
-        description.textContent = explicit ? button.dataset.description! : intro;
-      }
     }
     alternate = false;
     document.getElementById('scenario-title')!.textContent = examples[area].title;
     document.getElementById('scenario-description')!.textContent = examples[area].description;
     renderFlow();
     simulator.load(active);
-    if (changed) art.select(area);
-    syncLanguages();
   }
 
   function change(area: Area) {
+    if (active === area && areaFromUrl() === area) return;
     const url = new URL(location.href);
     url.searchParams.set('area', area);
     history.replaceState(history.state, '', url);
@@ -126,7 +127,6 @@ export function initExperience(readingSection: () => string) {
       const url = new URL(location.href);
       url.searchParams.set('area', area);
       url.hash = 'possibilidades';
-      scrolled = false;
       history.pushState(null, '', url);
       select(area, true);
       showScenario(area, true);
@@ -142,23 +142,17 @@ export function initExperience(readingSection: () => string) {
     const area = areaFromUrl();
     select(area ?? 'atendimento', !!area);
   }
-  const moved = () => { scrolled = true; };
-  window.addEventListener('wheel', moved, { passive: true });
-  window.addEventListener('touchmove', moved, { passive: true });
-  window.addEventListener('keydown', event => {
-    if (['PageDown', 'PageUp', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) moved();
-  });
   window.addEventListener('hashchange', () => {
-    scrolled = false;
     if (!openStaticLink()) syncLanguages();
   });
-  const languages = document.querySelector('.language-switch')!;
-  languages.addEventListener('pointerdown', () => syncLanguages(true));
-  languages.addEventListener('focusin', () => syncLanguages(true));
-  window.addEventListener('popstate', () => {
-    if ((areaFromUrl() ?? 'atendimento') !== active) restore();
-    else syncLanguages();
-  });
+  // A scrollbar drag, keyboard navigation or touch can leave the URL hash stale.
+  // Resolve again on activation for browsers without scrollend and focused links.
+  const syncVisible = () => syncLanguages(true);
+  window.addEventListener('scrollend', syncVisible);
+  languages.addEventListener('pointerdown', syncVisible);
+  languages.addEventListener('focusin', syncVisible);
+  languages.addEventListener('click', syncVisible);
+  window.addEventListener('popstate', restore);
   document.querySelectorAll<HTMLElement>('[data-static]').forEach(el => { el.hidden = true; });
   document.querySelectorAll<HTMLElement>('[data-interactive], [data-segments]').forEach(el => { el.hidden = false; });
   if (!openStaticLink()) restore();

@@ -2,7 +2,8 @@ export const areas = ['atendimento', 'operacao', 'conhecimento'] as const;
 export type Area = typeof areas[number];
 export type Locale = 'pt-BR' | 'en';
 
-export const sections = ['solucoes', 'possibilidades', 'processo', 'sobre'] as const;
+export const sections = ['solucoes', 'possibilidades', 'integracoes', 'processo', 'sobre'] as const;
+export const readingOrder = ['inicio', 'solucoes', 'possibilidades', 'simulador', 'integracoes', 'processo', 'sobre', 'perguntas'] as const;
 export const company = {
   name: 'AliaCode',
   legalName: 'ALIACODE DESENVOLVIMENTO DE SOFTWARE LTDA',
@@ -28,20 +29,17 @@ type SiteCopy = {
   home: string;
   navLabel: string;
   languageLabel: string;
-  nav: [string, string, string, string];
+  nav: [string, string, string, string, string];
   navCta: string;
   openMenu: string;
   closeMenu: string;
   hero: {
     eyebrow: string;
-    lines: [string, string, string];
+    lines: [string, string];
     description: string;
     cta: string;
     more: string;
     choose: string;
-    rotate: string;
-    rotateStep: string;
-    reset: string;
     descriptions: Record<Area, string>;
   };
   solutionsHeading: { eyebrow: string; lines: [string, string]; action: string };
@@ -71,46 +69,43 @@ export const content: Record<Locale, SiteCopy> = {
     home: 'AliaCode — início',
     navLabel: 'Navegação principal',
     languageLabel: 'Selecionar idioma',
-    nav: ['Soluções', 'Na prática', 'Como trabalhamos', 'Sobre'],
-    navCta: 'Simular impacto',
+    nav: ['Soluções', 'Demonstração', 'Integrações', 'Processo', 'Sobre'],
+    navCta: 'Simular economia',
     openMenu: 'Abrir menu',
     closeMenu: 'Fechar menu',
     hero: {
-      eyebrow: 'Engenharia de software e IA',
-      lines: ['Inteligência', 'artificial.', 'Impacto real.'],
-      description: 'Criamos agentes de IA, automações e software sob medida para conectar seus sistemas e simplificar o trabalho da sua equipe.',
-      cta: 'Ver na prática',
-      more: 'Conhecer soluções',
-      choose: 'Escolha uma área',
-      rotate: 'Girar a escultura. Arraste na horizontal ou use as setas.',
-      rotateStep: 'Girar em 3D',
-      reset: 'Restaurar',
+      eyebrow: 'Software sob medida e agentes de IA',
+      lines: ['Sua equipe tem', 'mais o que fazer.'],
+      description: 'A AliaCode conecta seus sistemas para automatizar tarefas como rastrear pedidos, conferir notas fiscais e buscar informações em documentos.',
+      cta: 'Ver demonstração',
+      more: 'Soluções',
+      choose: 'Explore por área',
       descriptions: {
         atendimento: 'Um agente de IA consulta o pedido, responde ao cliente e encaminha os casos que precisam da sua equipe.',
         operacao: 'Conectamos a entrada de documentos ao seu sistema de gestão. A equipe revisa as divergências antes de aprovar.',
         conhecimento: 'Um assistente busca respostas nos documentos internos, mostra a fonte e respeita as permissões de cada pessoa.',
       },
     },
-    solutionsHeading: { eyebrow: '01 / Soluções', lines: ['O que', 'construímos.'], action: 'Ver exemplo' },
+    solutionsHeading: { eyebrow: 'Soluções', lines: ['O que sua equipe ainda', 'faz à mão?'], action: 'Ver exemplo' },
     solutions: [
-      { kind: 'agents', title: 'Agentes de IA', text: 'Respondem a perguntas, consultam pedidos e encaminham exceções com o histórico da conversa.', area: 'atendimento' },
-      { kind: 'flows', title: 'Automação de processos', text: 'Levamos dados de um sistema a outro e sinalizamos o que precisa de revisão humana.', area: 'operacao' },
-      { kind: 'software', title: 'Software sob medida', text: 'Criamos painéis e aplicativos para sua equipe acompanhar cada tarefa e decidir o próximo passo.', area: 'operacao' },
-      { kind: 'data', title: 'Inteligência de dados', text: 'Reunimos documentos e dados dispersos para que cada resposta venha com uma fonte verificável.', area: 'conhecimento' },
+      { kind: 'agents', title: 'Agentes de IA', text: 'O cliente pergunta sobre a entrega. O agente consulta o pedido e responde com a previsão da transportadora.', area: 'atendimento' },
+      { kind: 'flows', title: 'Automação de processos', text: 'Cada nota recebida é comparada ao pedido de compra. Se o valor divergir, o financeiro recebe um alerta.', area: 'operacao' },
+      { kind: 'software', title: 'Software sob medida', text: 'Um painel reúne pedidos, notas e divergências. A equipe vê o que está pendente e registra cada aprovação.', area: 'operacao' },
+      { kind: 'data', title: 'Busca em documentos', text: 'Sua equipe faz perguntas sobre políticas e contratos. A resposta traz o trecho de origem para conferência.', area: 'conhecimento' },
     ],
-    process: { eyebrow: '03 / Como trabalhamos', lines: ['Da primeira pergunta', 'ao uso diário.'] },
+    process: { eyebrow: 'Processo', lines: ['Como testamos uma ideia', 'antes de ampliar o uso.'] },
     steps: [
-      ['Mapear', 'Qual tarefa vale mudar?', 'Acompanhamos quem faz o trabalho, identificamos onde o tempo se perde e definimos uma medida de sucesso.'],
-      ['Prototipar', 'Como saber se funciona?', 'Testamos um fluxo com a equipe, incluindo exceções, permissões e os pontos em que alguém precisa decidir.'],
-      ['Evoluir', 'O que mudou na rotina?', 'Integramos a solução, comparamos os resultados com o ponto de partida e ajustamos o que ainda dá trabalho.'],
+      ['Escolher a tarefa', 'Mapa do processo', 'Acompanhamos um caso do início ao fim e medimos o tempo gasto em cada etapa. A equipe escolhe onde vale intervir.'],
+      ['Testar as exceções', 'Protótipo funcional', 'Repetimos casos que deram trabalho, como uma cobrança duplicada. Definimos quando o sistema pode agir e quando deve pedir ajuda.'],
+      ['Medir o resultado', 'Piloto com a equipe', 'Comparamos o tempo por tarefa, o volume de erros e os pedidos de revisão. Só então decidimos o que levar para outras áreas.'],
     ],
     about: {
-      eyebrow: '04 / Sobre a AliaCode',
-      lines: ['Antes do código,', 'as pessoas.'],
-      intro: 'A AliaCode é uma empresa de desenvolvimento de software e inteligência artificial.',
-      description: 'Trabalhamos com as equipes que vão usar o produto. É com elas que decidimos o que automatizar, o que manter sob revisão e como medir se o trabalho ficou mais simples.',
+      eyebrow: 'Sobre a AliaCode',
+      lines: ['Quem faz o trabalho', 'ajuda a desenhar o software.'],
+      intro: 'Somos uma empresa brasileira de desenvolvimento de software. Trabalhamos com quem atende o cliente, confere a nota e aprova a compra.',
+      description: 'Uma diferença de centavos pode ser só arredondamento ou o primeiro sinal de um erro. É com essas pessoas que aprendemos a distinguir um caso do outro.',
     },
-    faq: { eyebrow: '05 / Perguntas frequentes', lines: ['Ainda tem', 'dúvidas?'] },
+    faq: { eyebrow: 'Perguntas frequentes', lines: ['Antes de', 'começar.'] },
     questions: [
       ['Por onde começo se ainda não tenho um escopo?', 'Escolha uma tarefa frequente e observe quantas vezes ela acontece, quanto tempo leva e onde costuma travar. O simulador desta página ajuda a registrar esse ponto de partida.'],
       ['Dá para integrar os sistemas que já usamos?', 'Avaliamos as APIs, os formatos de dados e as permissões de cada ferramenta. Quando uma integração direta não é viável, estudamos alternativas como a troca de arquivos ou uma etapa de revisão.'],
@@ -118,7 +113,7 @@ export const content: Record<Locale, SiteCopy> = {
       ['Quem decide quando a automação deve parar?', 'A equipe define os limites de atuação. Um dado ausente, uma divergência de valor ou uma ação que exige autorização podem interromper o fluxo e abrir uma revisão humana.'],
       ['O simulador usa dados reais da minha empresa?', 'Os valores iniciais são exemplos que você pode ajustar. O cálculo acontece no seu navegador. A AliaCode não recebe os números, e o link de compartilhamento inclui apenas o idioma e a área escolhida.'],
     ],
-    closing: { title: 'Qual tarefa você mudaria primeiro?', cta: 'Simular impacto' },
+    closing: { title: 'Quantas horas sua equipe gasta nessa tarefa?', cta: 'Simular economia' },
     footer: {
       home: 'AliaCode — voltar ao início', rights: 'Todos os direitos reservados.', top: 'Voltar ao topo', companyLabel: 'Dados da empresa',
       metrics: 'Permitir métricas de uso',
@@ -126,7 +121,7 @@ export const content: Record<Locale, SiteCopy> = {
     },
     notFound: {
       title: 'Página não encontrada — AliaCode', eyebrow: 'Erro 404',
-      lines: ['Esse caminho ainda', 'não foi construído.'],
+      lines: ['Página não', 'encontrada.'],
       description: 'Confira o endereço ou volte ao início para explorar as soluções da AliaCode.',
       back: 'Voltar ao início',
     },
@@ -138,45 +133,42 @@ export const content: Record<Locale, SiteCopy> = {
     home: 'AliaCode — home',
     navLabel: 'Main navigation',
     languageLabel: 'Select language',
-    nav: ['Solutions', 'In practice', 'How we work', 'About'],
-    navCta: 'Estimate impact',
+    nav: ['Solutions', 'Demo', 'Integrations', 'Process', 'About'],
+    navCta: 'Estimate time saved',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     hero: {
-      eyebrow: 'Software engineering and AI',
-      lines: ['Artificial', 'intelligence.', 'Real impact.'],
-      description: 'We build AI agents, automation and custom software to connect your systems and simplify the work your team does every day.',
-      cta: 'See it in action',
-      more: 'Explore solutions',
-      choose: 'Choose an area',
-      rotate: 'Rotate the sculpture. Drag horizontally or use the arrow keys.',
-      rotateStep: 'Rotate in 3D',
-      reset: 'Reset view',
+      eyebrow: 'Custom software and AI agents',
+      lines: ['Give your team', 'time back.'],
+      description: 'AliaCode connects your systems to automate routine work like tracking orders, checking invoices and finding answers in company documents.',
+      cta: 'See a demo',
+      more: 'Solutions',
+      choose: 'Explore by team',
       descriptions: {
         atendimento: 'An AI agent checks the order, replies to the customer and routes cases that need your team’s attention.',
         operacao: 'We connect incoming documents to your business software. Your team reviews any discrepancies before approval.',
         conhecimento: 'An assistant looks up answers in internal documents, cites the source and respects each person’s access permissions.',
       },
     },
-    solutionsHeading: { eyebrow: '01 / Solutions', lines: ['What', 'we build.'], action: 'View example' },
+    solutionsHeading: { eyebrow: 'Solutions', lines: ['What does your team still', 'do by hand?'], action: 'View example' },
     solutions: [
-      { kind: 'agents', title: 'AI agents', text: 'Answer questions, check orders and pass exceptions to a person with the conversation history attached.', area: 'atendimento' },
-      { kind: 'flows', title: 'Process automation', text: 'Move data between systems and flag the items that need human review.', area: 'operacao' },
-      { kind: 'software', title: 'Custom software', text: 'Give your team dashboards and apps to track each task and decide what happens next.', area: 'operacao' },
-      { kind: 'data', title: 'Data intelligence', text: 'Bring scattered documents and data together so every answer leads back to a source your team can check.', area: 'conhecimento' },
+      { kind: 'agents', title: 'AI agents', text: 'When a customer asks about a delivery, an agent looks up the order and replies with the carrier’s estimate.', area: 'atendimento' },
+      { kind: 'flows', title: 'Process automation', text: 'Each invoice is matched to a purchase order. If the amounts differ, the finance team gets an alert.', area: 'operacao' },
+      { kind: 'software', title: 'Custom software', text: 'A dashboard puts orders, invoices and discrepancies in one place. Your team can see pending items and record approvals.', area: 'operacao' },
+      { kind: 'data', title: 'Document search', text: 'Your team can ask about contracts and policies. Each answer includes a passage they can check in the original document.', area: 'conhecimento' },
     ],
-    process: { eyebrow: '03 / How we work', lines: ['From the first question', 'to everyday use.'] },
+    process: { eyebrow: 'Process', lines: ['How we test an idea', 'before rolling it out.'] },
     steps: [
-      ['Map', 'Which task should change?', 'We observe the people doing the work, find where time gets lost and agree on a measure of success.'],
-      ['Prototype', 'How do we know it works?', 'We test a workflow with your team, including exceptions, permissions and decisions that need a person.'],
-      ['Refine', 'What changed for the team?', 'We integrate the solution, compare results with the starting point and improve whatever still slows people down.'],
+      ['Choose the task', 'Process map', 'We follow one case from start to finish and time each step. Your team chooses where a change could help.'],
+      ['Test the exceptions', 'Working prototype', 'We replay difficult cases like a duplicate charge and define when the system can act and when it needs a person.'],
+      ['Measure the result', 'Team pilot', 'We compare time per task, errors and requests for review. The results tell us which changes to bring to other teams.'],
     ],
     about: {
-      eyebrow: '04 / About AliaCode', lines: ['People', 'before code.'],
-      intro: 'AliaCode is a software development and artificial intelligence company.',
-      description: 'We work with the teams who will use the product. Together we decide what to automate, what needs human review and how to measure whether the work has become simpler.',
+      eyebrow: 'About AliaCode', lines: ['The people doing the work', 'help design the software.'],
+      intro: 'AliaCode is a Brazilian software studio. We work with the people answering customer questions, checking invoices and approving purchases.',
+      description: 'A few cents can be a rounding difference or the first sign of a billing error. Those people teach us how to tell the difference.',
     },
-    faq: { eyebrow: '05 / FAQ', lines: ['Still have', 'questions?'] },
+    faq: { eyebrow: 'FAQ', lines: ['Before you', 'start.'] },
     questions: [
       ['Where do I start without a project brief?', 'Choose a recurring task. Note how often it happens, how long it takes and where it gets stuck. The calculator on this page helps you record that starting point.'],
       ['Can you integrate the systems we already use?', 'We assess each tool’s APIs, data formats and access permissions. When a direct integration is impractical, we explore alternatives such as exchanging files or adding a review step.'],
@@ -184,7 +176,7 @@ export const content: Record<Locale, SiteCopy> = {
       ['Who decides when automation should stop?', 'Your team sets the boundaries. Missing information, a discrepancy in an amount or an action that requires approval can all pause a workflow for human review.'],
       ['Does the calculator use real company data?', 'The starting values are examples you can adjust. The calculations run in your browser. AliaCode does not receive your figures, and the share link includes only the language and the selected area.'],
     ],
-    closing: { title: 'Which task would you change first?', cta: 'Estimate impact' },
+    closing: { title: 'How many hours does this task take your team?', cta: 'Estimate time saved' },
     footer: {
       home: 'AliaCode — back to home', rights: 'All rights reserved.', top: 'Back to top', companyLabel: 'Company information',
       metrics: 'Allow usage metrics',
@@ -192,7 +184,7 @@ export const content: Record<Locale, SiteCopy> = {
     },
     notFound: {
       title: 'Page not found — AliaCode', eyebrow: 'Error 404',
-      lines: ['This path has not', 'been built yet.'],
+      lines: ['Page not', 'found.'],
       description: 'Check the address or go back to explore AliaCode’s solutions.',
       back: 'Back to home',
     },

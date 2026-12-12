@@ -8,9 +8,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
-/shapes/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
-/wordmark-v1.webp
+/frames/*
   Cache-Control: public, max-age=31536000, immutable
 /logo-aliacode.png
   Cache-Control: public, max-age=604800
