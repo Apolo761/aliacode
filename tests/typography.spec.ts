@@ -25,7 +25,9 @@ async function inspect(scope: string) {
 
   const range = document.createRange();
   const lines: { rect: DOMRect; label: string }[] = [];
-  const excluded = 'svg, script, style, option, .sr-only, .skip-link:not(:focus), [hidden]';
+  // Range.getClientRects() can lay out the hidden contents of a closed native
+  // disclosure. Check its summary while closed and its children when expanded.
+  const excluded = 'svg, script, style, option, .sr-only, .skip-link:not(:focus), [hidden], details:not([open]) > :not(summary)';
   const control = 'a[href], button, summary, [role=button]';
   function intersects(a: DOMRect, b: DOMRect) {
     const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -163,6 +165,9 @@ if (process.env.TYPOGRAPHY === '1') {
               });
             }
             if (project) {
+              await page.locator('#projeto details, .faq details').evaluateAll(items => {
+                for (const item of items) (item as HTMLDetailsElement).open = true;
+              });
               const title = page.locator('#projeto h2[data-project-title]');
               await expect(title).toBeVisible();
               await expect(title).toHaveText(/\S/);
