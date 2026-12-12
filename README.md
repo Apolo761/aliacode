@@ -4,24 +4,25 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-- A escolha entre Atendimento, Operação e Conhecimento muda o texto de abertura, o exemplo e as premissas do simulador. Um link como [conferência de notas](https://aliacode.com/?area=operacao#caso-operacao) também abre o exemplo correto sem JavaScript.
-- Cada área tem uma situação comum e uma exceção. Os exemplos são ilustrativos. Nenhuma solicitação é enviada a um modelo de IA ou a sistemas externos.
-- O simulador compara o tempo mensal antes e depois de uma redução hipotética. Cada área mantém seus próprios valores durante a página atual. O link compartilhado leva apenas ao exemplo. O PDF inclui os números escolhidos e é gerado no navegador.
-- A abertura usa a marca em SVG, uma fotografia responsiva e animações breves em CSS. O texto e os links permanecem disponíveis durante o movimento. A preferência por movimento reduzido mantém a cena estática.
-- A família Inter é servida pelo site com licença em `public/fonts/`. O arquivo v3 contém o subconjunto latino com os pesos de 400 a 650 e tamanho óptico de 16 pontos. O navegador escolhe entre AVIF e WebP e faz uma única solicitação de foto na abertura.
-- Em Integrações, o visitante pode acompanhar quatro etapas do pedido fictício 1048. A seção funciona sem JavaScript. As duas imagens são ilustrações geradas por IA e não representam clientes, funcionários nem instalações da empresa.
-- A página não contém formulário comercial, e-mail ou WhatsApp. A razão social e o CNPJ estão no rodapé.
+A abertura recebe um desafio em português ou inglês. Um classificador local compara o texto com exemplos dos sete tipos de projeto e pede esclarecimento em caso de dúvida. O resultado é um escopo inicial baseado em modelos editoriais, com o problema informado, os sistemas reconhecidos, um piloto e um critério de avaliação. Não há envio do texto a uma API de IA nem integração com dados do visitante.
+
+O PDF gerado no navegador inclui a descrição privada e os sistemas que a pessoa editou. O [link de exemplo](https://aliacode.com/?ai=sales#projeto) preserva somente a categoria e o idioma. Os sete exemplos também estão disponíveis sem JavaScript. A página mantém razão social e CNPJ no rodapé, sem formulário comercial, e-mail ou WhatsApp.
+
+O [laboratório](https://aliacode.com/#laboratorio) executa o [detector de objetos do MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/object_detector/web_js) no dispositivo. Aceita JPEG, PNG ou WebP de até 8 MB e 26 megapixels. A imagem é reduzida a até 1280 px no lado maior. O modelo retorna até 30 objetos com escore mínimo de 0,45. Só carros, caminhões, motos e ônibus recebem marcações. A contagem é uma demonstração e pode falhar com veículos pequenos ou sobrepostos.
+
+O build verifica o SHA-256 do [EfficientDet Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) e publica o modelo junto ao motor WebAssembly na própria origem. Os termos estão em [Apache 2.0](public/ai/Apache-2.0.txt). Só uma das variantes do motor é requisitada e apenas após iniciar a análise. Ao atualizar MediaPipe ou os pesos, versionar também o caminho em `scripts/vision-assets.mjs`, `vision.ts`, nos cabeçalhos e nos testes.
+
+As imagens em `public/ai/` são ilustrações geradas por IA, inclusive a foto de exemplo. A abertura usa AVIF ou WebP com recorte próprio para celulares e animação breve, desativada com a opção de movimento reduzido. A família Inter e sua licença são servidas pelo site em `public/fonts/`.
 
 ## Onde editar
 
 | Conteúdo | Arquivos |
 | --- | --- |
-| Títulos, soluções, processo, FAQ e dados da empresa | [site.ts](src/content/site.ts) |
-| Exemplos, simulador e textos do PDF | [workflows.ts](src/content/workflows.ts) |
-| Composição e navegação | [Landing.astro](src/components/Landing.astro), [Header.astro](src/components/Header.astro), [experience.ts](src/lib/experience.ts) |
-| Aparência e comportamento responsivo | [global.css](src/styles/global.css), [workflow.css](src/styles/workflow.css) |
-| Cálculo e limites | [estimator.ts](src/lib/estimator.ts) |
-| PDF, abertura e integrações | [brief.ts](src/lib/brief.ts), [Avenue.astro](src/components/Avenue.astro), [Integrations.astro](src/components/Integrations.astro) |
+| Textos, FAQs e identificação | [site.ts](src/content/site.ts) |
+| Escopos e classificação | [projects.ts](src/content/projects.ts), [intent.ts](src/lib/intent.ts) |
+| Interface e navegação | [Landing.astro](src/components/Landing.astro), [Header.astro](src/components/Header.astro), [experience.ts](src/lib/experience.ts) |
+| Estilos responsivos | [global.css](src/styles/global.css), [project.css](src/styles/project.css), [lab.css](src/styles/lab.css) |
+| PDF e análise de imagens | [brief.ts](src/lib/brief.ts), [Vision.astro](src/components/Vision.astro), [vision.ts](src/lib/vision.ts) |
 | Metadados e políticas de resposta | [Layout.astro](src/layouts/Layout.astro), [_headers](public/_headers), [_routes.json](public/_routes.json) |
 
 ## Validação na nuvem

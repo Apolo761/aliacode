@@ -12,6 +12,7 @@
     "measure": "node scripts/measure.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.32",
     "astro": "7.3.7",
     "pdf-lib": "1.17.1"
   },

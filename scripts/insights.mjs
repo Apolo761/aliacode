@@ -12,19 +12,35 @@ const labels = {
     facebook: 'Facebook', meta: 'Meta', youtube: 'YouTube', newsletter: 'Newsletter',
     partner: 'Parceiros', untagged: 'Sem marcação', other: 'Outra origem',
   },
-  areas: { atendimento: 'Atendimento', operacao: 'Operação', conhecimento: 'Conhecimento' },
-  actions: {
-    area_selections: 'Seleção de área',
-    solution_clicks: 'Clique em solução',
-    examples: 'Escolha de exemplo',
-    exception_tests: 'Teste de exceção',
-    estimate_edits: 'Ajuste da estimativa',
-    copied_links: 'Cópia de link',
-    pdf_downloads: 'Download de PDF',
+  projects: {
+    areas: {
+      sales: 'Vendas', support: 'Atendimento', documents: 'Documentos',
+      knowledge: 'Conhecimento', forecast: 'Previsão', scheduling: 'Agendamento', vision: 'Visão computacional',
+    },
+    actions: {
+      classified_requests: 'Pedido classificado',
+      solution_clicks: 'Projeto aberto por exemplo ou escolha',
+      refinements: 'Personalização do projeto',
+      lab_interactions: 'Uso do laboratório',
+      copied_links: 'Cópia de link',
+      pdf_downloads: 'Download de PDF',
+    },
+  },
+  legacy: {
+    areas: { atendimento: 'Atendimento', operacao: 'Operação', conhecimento: 'Conhecimento' },
+    actions: {
+      area_selections: 'Seleção de área',
+      solution_clicks: 'Clique em solução',
+      examples: 'Escolha de exemplo',
+      exception_tests: 'Teste de exceção',
+      estimate_edits: 'Ajuste da estimativa',
+      copied_links: 'Cópia de link',
+      pdf_downloads: 'Download de PDF',
+    },
   },
 };
-const counters = Object.keys(labels.actions);
-const fields = ['locale', 'source', 'scenario', 'opted_in_page_views', ...counters, 'pdf_per_100_opted_in_views'];
+const dimensions = ['locale', 'source', 'scenario', 'opted_in_page_views', 'pdf_per_100_opted_in_views'];
+const counters = Object.keys({ ...labels.projects.actions, ...labels.legacy.actions });
 
 function validate(condition) {
   if (!condition) throw new Error('invalid engagement export');
@@ -39,20 +55,31 @@ export function parseExport(text) {
     validate(data?.success === true && Array.isArray(data.results));
     data = data.results;
   }
-  validate(data.length <= Object.keys(labels.locales).length * Object.keys(labels.sources).length * Object.keys(labels.areas).length);
+  // Old exports omit the three new counters entirely. A query must have one
+  // consistent set of columns, even when both versions contributed records.
+  const oldExport = !Object.hasOwn(data[0] ?? {}, 'classified_requests');
+  const columns = oldExport ? Object.keys(labels.legacy.actions) : counters;
+  const fields = [...dimensions, ...columns];
+  const allAreas = { ...labels.legacy.areas, ...labels.projects.areas };
+  validate(data.length <= Object.keys(labels.locales).length * Object.keys(labels.sources).length * Object.keys(allAreas).length);
 
   const seen = new Set();
   for (const row of data) {
     validate(row && typeof row === 'object' && !Array.isArray(row));
     validate(Object.keys(row).length === fields.length && fields.every(field => Object.hasOwn(row, field)));
     const { locale, source, scenario, opted_in_page_views: views, pdf_per_100_opted_in_views: rate } = row;
-    validate(isMetric({ locale, source, scenario, event: 'scenario', consent: true }));
-    validate(Object.hasOwn(labels.locales, locale) && Object.hasOwn(labels.sources, source) && Object.hasOwn(labels.areas, scenario));
+    validate(isMetric({ locale, source, scenario, event: 'solution', consent: true }));
+    validate(Object.hasOwn(labels.locales, locale) && Object.hasOwn(labels.sources, source) && Object.hasOwn(allAreas, scenario));
+    const legacy = Object.hasOwn(labels.legacy.areas, scenario);
+    validate(!oldExport || legacy);
+    const actions = legacy ? labels.legacy.actions : labels.projects.actions;
     const key = [locale, source, scenario].join('/');
     validate(!seen.has(key));
     seen.add(key);
-    for (const value of [views, ...counters.map(field => row[field])]) {
-      validate(Number.isSafeInteger(value) && value >= 0);
+    validate(Number.isSafeInteger(views) && views >= 0);
+    for (const field of columns) {
+      validate(Number.isSafeInteger(row[field]) && row[field] >= 0);
+      validate(Object.hasOwn(actions, field) || row[field] === 0);
     }
     // The SQL rounds to one decimal. Never sum rates or copy a supplied rate to the output.
     if (!views) validate(rate === null);
@@ -66,7 +93,7 @@ export function parseExport(text) {
 
 // These three functions also provide offline filtering, without evaluating input as code.
 export function summarize(rows, locale = '', source = '') {
-  const actions = Object.keys(labels.actions);
+  const actions = Object.keys({ ...labels.projects.actions, ...labels.legacy.actions });
   const empty = () => Object.fromEntries(actions.map(action => [action, 0]));
   const add = (a, b) => {
     if (!Number.isSafeInteger(a + b)) throw new Error('unsafe total');
@@ -85,11 +112,14 @@ export function summarize(rows, locale = '', source = '') {
     }
     const segment = segments.get(key);
     if (segment.views !== row.opted_in_page_views) throw new Error('inconsistent view count');
+    if (Object.hasOwn(labels.projects.areas, row.scenario)) segment.hasProjects = true;
+    else segment.hasLegacy = true;
     const area = areas[row.scenario] ??= empty();
     for (const field of actions) {
-      totals[field] = add(totals[field], row[field]);
-      segment[field] = add(segment[field], row[field]);
-      area[field] = add(area[field], row[field]);
+      const value = row[field] ?? 0;
+      totals[field] = add(totals[field], value);
+      segment[field] = add(segment[field], value);
+      area[field] = add(area[field], value);
     }
   }
   const groups = [...segments.values()].sort((a, b) => b.views - a.views || b.pdf_downloads - a.pdf_downloads);
@@ -110,30 +140,42 @@ function view(state, labels) {
     <p>${locale || source ? 'Limpe os filtros para consultar os demais registros.' : 'A consulta não retornou linhas. Isso pode acontecer mesmo quando o site recebeu visualizações.'}</p>
   </div>`;
 
+  const projects = groups.some(group => group.hasProjects);
+  const legacy = groups.some(group => group.hasLegacy);
   const kpis = [
     ['Visualizações com aceite', num(views)],
-    ['Ajustes da estimativa', num(totals.estimate_edits)],
+    projects ? ['Pedidos classificados', num(totals.classified_requests)] : ['Ajustes da estimativa', num(totals.estimate_edits)],
     ['Downloads de PDF', num(totals.pdf_downloads)],
     ['PDFs por 100 visualizações', incomplete ? '—' : rate(totals.pdf_downloads, views)],
   ];
-  const areaNames = Object.entries(labels.areas);
-  const chart = Object.entries(labels.actions).map(([action, name]) => {
-    const max = Math.max(1, ...Object.values(areas).map(area => area[action]));
-    const cells = areaNames.map(([key, label]) => {
-      const value = areas[key]?.[action];
-      const amount = value === undefined ? '<span aria-hidden="true">—</span><span class="sr">Sem registro</span>' : num(value);
-      const width = (100 * (value ?? 0) / max).toFixed(2);
-      return `<td><span class="mobile" aria-hidden="true">${label}</span><span class="value">${amount}</span>
-        <svg width="100%" height="5" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
-          <rect width="100" height="5" fill="#e5e5e5"/><rect width="${width}" height="5" fill="#161616"/>
-        </svg></td>`;
-    }).join('');
-    return `<tr><th scope="row">${name}</th>${cells}</tr>`;
-  }).join('');
 
-  const columns = ['Visualizações', 'Ajustes', 'PDFs', 'PDFs por 100'];
+  function matrix(catalog, id, title) {
+    const areaNames = Object.entries(catalog.areas);
+    const chart = Object.entries(catalog.actions).map(([action, name]) => {
+      const max = Math.max(1, ...areaNames.map(([key]) => areas[key]?.[action] ?? 0));
+      const cells = areaNames.map(([key, label]) => {
+        const value = areas[key]?.[action];
+        const amount = value === undefined ? '<span aria-hidden="true">—</span><span class="sr">Sem registro</span>' : num(value);
+        const width = (100 * (value ?? 0) / max).toFixed(2);
+        return `<td><span class="mobile" aria-hidden="true">${label}</span><span class="value">${amount}</span>
+          <svg width="100%" height="5" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="100" height="5" fill="#e5e5e5"/><rect width="${width}" height="5" fill="#161616"/>
+          </svg></td>`;
+      }).join('');
+      return `<tr><th scope="row">${name}</th>${cells}</tr>`;
+    }).join('');
+    return `<section aria-labelledby="${id}">
+      <div class="intro"><h2 id="${id}">${title}</h2>
+      <p>Compare as barras na mesma linha. A maior contagem de cada ação ocupa a barra inteira. O traço indica uma área sem registro.</p></div>
+      <table class="matrix ${id}" aria-labelledby="${id}"><thead><tr><th scope="col">Ação</th>${areaNames.map(([, name]) => `<th scope="col">${name}</th>`).join('')}</tr></thead>
+        <tbody>${chart}</tbody></table>
+    </section>`;
+  }
+
+  const columns = ['Visualizações', projects ? 'Pedidos classificados' : 'Ajustes', 'PDFs', 'PDFs por 100'];
   const detail = groups.map(group => {
-    const values = [num(group.views), num(group.estimate_edits), num(group.pdf_downloads), rate(group.pdf_downloads, group.views)];
+    const activity = projects ? (group.hasProjects ? num(group.classified_requests) : '—') : num(group.estimate_edits);
+    const values = [num(group.views), activity, num(group.pdf_downloads), rate(group.pdf_downloads, group.views)];
     return `<tr><th scope="row">${labels.sources[group.source]} <span>${labels.locales[group.locale]}</span></th>
       ${values.map((value, index) => `<td><span class="mobile" aria-hidden="true">${columns[index]}</span>${value}</td>`).join('')}</tr>`;
   }).join('');
@@ -141,14 +183,11 @@ function view(state, labels) {
   return `<p class="print-only">${territory}</p>
     <h2 class="sr">Resumo</h2>
     <dl class="kpis">${kpis.map(([name, value]) => `<div><dt>${name}</dt><dd class="${value.length > 8 ? 'long' : ''}">${value}</dd></div>`).join('')}</dl>
-    <p class="note">Só entram combinações de idioma e origem com algum evento de área. As visualizações de cada combinação contam uma única vez, mesmo quando aparecem nas três áreas.</p>
+    <p class="note">Só entram combinações de idioma e origem com algum evento de área. As visualizações de cada combinação contam uma única vez, mesmo quando há registros em várias áreas.</p>
     ${incomplete ? '<p class="warning">Há ações sem visualizações correspondentes. A razão por 100 fica indisponível no resumo e nas linhas sem base.</p>' : ''}
-    <section aria-labelledby="areas-title">
-      <div class="intro"><h2 id="areas-title">Ações por área</h2>
-      <p>Compare as barras na mesma linha. A maior contagem de cada ação ocupa a barra inteira. O traço indica uma área sem registro.</p></div>
-      <table class="matrix" aria-labelledby="areas-title"><thead><tr><th scope="col">Ação</th>${areaNames.map(([, name]) => `<th scope="col">${name}</th>`).join('')}</tr></thead>
-        <tbody>${chart}</tbody></table>
-    </section>
+    ${projects && legacy ? '<p class="note">O resumo reúne as visualizações e os PDFs das duas versões. Só os projetos da versão atual geram pedidos classificados. As tabelas abaixo separam as ações de cada versão.</p>' : ''}
+    ${projects ? matrix(labels.projects, 'project-areas', 'Projetos por área') : ''}
+    ${legacy ? matrix(labels.legacy, 'legacy-areas', 'Simulador anterior') : ''}
     <section aria-labelledby="origins-title">
       <div class="intro"><h2 id="origins-title">Origem e idioma</h2>
       <p>A origem vem da marcação de campanha da página. “Sem marcação” indica ausência de <code>utm_source</code>.</p></div>
@@ -241,6 +280,11 @@ td svg{display:block;margin-top:8px}
 tbody tr:hover{background:#f4f4f4}
 .sources th span{display:block;color:#606060;font-size:13px;font-weight:400;margin-top:2px}
 .sources td{font-size:17px}
+@media screen and (min-width:981px),print{
+ .project-areas td,.project-areas th{padding-inline:7px}
+ .project-areas thead th{font-size:clamp(10px,.95vw,11px);letter-spacing:0}
+ .project-areas th:first-child{width:22%}
+}
 aside{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:32px}
 aside h2{font-size:24px}
 footer{color:#606060;border-top:1px solid #ccc;margin-top:48px;padding-block:24px 36px}
@@ -258,7 +302,7 @@ footer{color:#606060;border-top:1px solid #ccc;margin-top:48px;padding-block:24p
  td,th{padding:14px}
  aside{grid-template-columns:1fr;gap:12px}
 }
-@media screen and (max-width:760px){
+@media screen and (max-width:980px){
  .wrap{width:calc(100% - 36px)}
  .mast{min-height:70px}
  .stamp{display:none}
@@ -319,6 +363,7 @@ footer{color:#606060;border-top:1px solid #ccc;margin-top:48px;padding-block:24p
  table{font-size:9pt}
  td,th,.sources td,.sources th span,thead th{font-size:9pt;letter-spacing:0;padding:6px 8px}
  .sources th span{padding:0}
+ .project-areas thead th{font:600 8pt/1.25 Arial,sans-serif;text-transform:none;padding-inline:2px}
  tr,aside,.kpis{break-inside:avoid}
  td svg{margin-top:3px;height:4px;print-color-adjust:exact}
  aside{grid-template-columns:1fr;gap:5px}

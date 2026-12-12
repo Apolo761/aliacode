@@ -37,12 +37,12 @@ export function navigation() {
   const update = () => {
     pending = false;
     const line = bar.offsetHeight + Math.min(96, innerHeight / 5);
-    const active = sections.find(section => section.getBoundingClientRect().top <= line);
+    const active = sections.find(section => !section.hidden && section.getBoundingClientRect().top <= line);
     bar.toggleAttribute('data-scrolled', scrollY > 18);
     if (!active || current === active.id) return;
     current = active.id;
     for (const link of links) {
-      const target = current === 'simulador' && !menu.contains(link) ? 'possibilidades' : current;
+      const target = current === 'projeto' ? 'aplicacoes' : current;
       if (link.hash === '#' + target) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }

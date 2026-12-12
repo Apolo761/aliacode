@@ -29,12 +29,9 @@ function allowed() {
   return false;
 }
 
-/** Explicit calls are useful for successful actions and simulator changes. */
+/** Pass only an event and a known area. Never infer a project from editable DOM content. */
 export function trackMetric(event: string, scenario?: string) {
   if (!input?.checked) return;
-  if (!scenario && ['estimate', 'share', 'download'].includes(event)) {
-    scenario = document.querySelector<HTMLElement>('[data-scenario][aria-pressed="true"]')?.dataset.scenario;
-  }
   const key = event + '/' + (scenario ?? 'none');
   if (sent.has(key)) return;
   if (!allowed()) {
@@ -96,11 +93,10 @@ export function initMetrics() {
   });
   document.addEventListener('click', ({ target, isTrusted }) => {
     if (!checkbox.checked || !isTrusted || !(target instanceof Element)) return;
-    const action = target.closest<HTMLElement>('[data-metric], [data-scenario], [data-language-path]');
+    const action = target.closest<HTMLElement>('[data-metric], [data-language-path]');
     if (!action) return;
-    const { metric, segment, solution, scenario, languagePath } = action.dataset;
-    if (metric) trackMetric(metric, segment ?? solution);
-    else if (scenario) trackMetric('scenario', scenario);
+    const { metric, languagePath } = action.dataset;
+    if (metric) trackMetric(metric);
     else if (languagePath && !action.hasAttribute('aria-current')) trackMetric('language');
   });
   document.querySelectorAll<HTMLDetailsElement>('.faq details').forEach(item => {

@@ -1,7 +1,6 @@
 ---
 import Logo from './Logo.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
-import Arrow from './Arrow.astro';
 import { content, sections, type Locale } from '../content/site';
 
 interface Props { locale: Locale }
@@ -17,15 +16,15 @@ const items = sections.map((id, i) => ({ href: '#' + id, label: copy.nav[i] }));
       {items.map(({ href, label }) => <a href={href}>{label}</a>)}
     </nav>
     <LanguageSwitch locale={locale} />
-    <a class="nav-cta" data-metric="nav" href="#simulador">{copy.navCta} <Arrow diagonal /></a>
+    <a class="nav-cta" data-metric="nav" href="#aplicacoes" data-start>{copy.navCta}</a>
     <details class="mobile-nav">
       <summary class="menu-toggle" aria-label={copy.openMenu}
         data-open-label={copy.openMenu} data-close-label={copy.closeMenu} aria-controls="mobile-links">
         <i></i><i></i>
       </summary>
       <nav aria-label={copy.navLabel} id="mobile-links">
-        {items.map(({ href, label }) => <a href={href}>{label}<Arrow /></a>)}
-        <a data-metric="nav" href="#simulador">{copy.navCta} <Arrow diagonal /></a>
+        {items.map(({ href, label }) => <a href={href}>{label}</a>)}
+        <a data-metric="nav" href="#aplicacoes" data-start>{copy.navCta}</a>
       </nav>
     </details>
   </div>

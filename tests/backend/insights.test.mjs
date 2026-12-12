@@ -20,6 +20,9 @@ const sample = [
     opted_in_page_views: 80, pdf_downloads: 5, pdf_per_100_opted_in_views: 6.3 },
 ];
 const json = JSON.stringify(sample);
+const legacyColumns = { area_selections: 0, examples: 0, exception_tests: 0, estimate_edits: 0 };
+const projectColumns = { classified_requests: 0, refinements: 0, lab_interactions: 0 };
+const projectRow = { ...row, ...legacyColumns, scenario: 'sales', classified_requests: 8, refinements: 3, lab_interactions: 2 };
 const cli = fileURLToPath(new URL('../../scripts/insights.mjs', import.meta.url));
 
 test('the report consumes the current SQL result and excludes sources with only page views', t => {
@@ -43,6 +46,63 @@ test('the report consumes the current SQL result and excludes sources with only 
   assert.equal(summary.areas.conhecimento.estimate_edits, 2);
   assert.equal(summary.areas.operacao.estimate_edits, 0);
   assert.match(report(JSON.stringify(rows)), /6,3<\/dd>/);
+});
+
+test('the query and panel separate current and historical areas without multiplying page views', t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL('../../migrations/0001_site_metrics.sql', import.meta.url), 'utf8'));
+  db.exec("INSERT INTO site_metrics VALUES (date('now'), 'pt-BR', 'page', 'none', 'google', 100)");
+  const write = db.prepare("INSERT INTO site_metrics VALUES (date('now'), 'pt-BR', ?, ?, 'google', ?)");
+  const areas = ['sales', 'support', 'documents', 'knowledge', 'forecast', 'scheduling', 'vision'];
+  for (const area of areas) write.run('demo', area, 1);
+  write.run('project', 'support', 10);
+  write.run('solution', 'documents', 8);
+  write.run('refine', 'knowledge', 4);
+  write.run('share', 'sales', 3);
+  write.run('download', 'scheduling', 2);
+  write.run('estimate', 'atendimento', 4);
+  write.run('download', 'atendimento', 1);
+  const sql = readFileSync(new URL('../../scripts/engagement.sql', import.meta.url), 'utf8');
+  const exported = JSON.stringify(db.prepare(sql).all());
+  const rows = parseExport(exported);
+  assert.equal(rows.length, areas.length + 1);
+  const summary = summarize(rows);
+  assert.equal(summary.views, 100);
+  assert.equal(summary.totals.lab_interactions, 7);
+  assert.equal(summary.areas.vision.lab_interactions, 1);
+  assert.equal(summary.areas.support.classified_requests, 10);
+  assert.equal(summary.areas.documents.solution_clicks, 8);
+  assert.equal(summary.areas.knowledge.refinements, 4);
+  assert.equal(summary.areas.sales.copied_links, 3);
+  assert.equal(summary.areas.scheduling.pdf_downloads, 2);
+  assert.equal(summary.areas.atendimento.estimate_edits, 4);
+  assert.equal(summary.totals.pdf_downloads, 3);
+  const html = report(exported).split('<script>')[0];
+  assert.match(html, /Pedidos classificados<\/dt><dd[^>]*>10<\/dd>/);
+  assert.match(html, /PDFs por 100 visualizações<\/dt><dd[^>]*>3,0<\/dd>/);
+  assert.match(html, /Projetos por área/);
+  assert.match(html, /Visão computacional/);
+  assert.match(html, /Simulador anterior/);
+  const [projects, legacy] = html.split('Simulador anterior');
+  assert.doesNotMatch(projects, /Ajuste da estimativa/);
+  assert.doesNotMatch(legacy, /Uso do laboratório/);
+  assert.match(legacy, /Ajuste da estimativa/);
+});
+
+test('accepts either export schema, rejecting ambiguous versions, crossed counters and extra fields', () => {
+  const project = report(JSON.stringify([projectRow])).split('<script>')[0];
+  assert.match(project, /Projetos por área/);
+  assert.doesNotMatch(project, /Simulador anterior/);
+  const legacy = report(json).split('<script>')[0];
+  assert.match(legacy, /Simulador anterior/);
+  assert.doesNotMatch(legacy, /Projetos por área/);
+  for (const rows of [
+    [row, projectRow], [projectRow, row], [{ ...row, scenario: 'support' }],
+    [{ ...projectRow, refinements: undefined }], [{ ...projectRow, lab_interactions: -1 }],
+    [{ ...projectRow, estimate_edits: 1 }], [{ ...projectRow, classified_requests: '1' }],
+    [{ ...row, ...projectColumns, lab_interactions: 1 }], [{ ...projectRow, company: 'private' }],
+  ]) assert.throws(() => report(JSON.stringify(rows)));
 });
 
 test('accepts successful Wrangler output or plain rows and strips unrelated metadata', () => {
@@ -122,7 +182,7 @@ test('emits a self-contained document with hashes for its exact script and style
   }
 });
 
-test('offline controls update the view, announce a filter with no records, reset and print', () => {
+test('offline controls update the mixed view, announce a filter with no records, reset and print', () => {
   // Only run the script produced from the fixed fixture above, with a minimal DOM.
   const elements = new Map();
   const document = {
@@ -135,15 +195,23 @@ test('offline controls update the view, announce a filter with no records, reset
     },
   };
   let printed = false;
-  const script = report(json).match(/<script>([\s\S]*?)<\/script>/)[1];
+  const mixed = [...sample.map(item => ({ ...item, ...projectColumns })),
+    { ...projectRow, pdf_downloads: 0, pdf_per_100_opted_in_views: 0 }];
+  const script = report(JSON.stringify(mixed)).match(/<script>([\s\S]*?)<\/script>/)[1];
   runInNewContext(script, { document, window: { print() { printed = true; } } }, { timeout: 2000 });
   elements.get('#language').value = 'pt-BR';
   elements.get('#language').change();
   assert.match(elements.get('#report').innerHTML, /35,0<\/dd>/);
+  assert.match(elements.get('#report').innerHTML, /Projetos por área/);
+  assert.match(elements.get('#report').innerHTML, /Simulador anterior/);
   assert.match(elements.get('#status').textContent, /20 visualizações/);
   elements.get('#source').value = 'linkedin';
   elements.get('#source').change();
   assert.match(elements.get('#report').innerHTML, /Sem registros para estes filtros/);
+  elements.get('#language').value = 'en';
+  elements.get('#language').change();
+  assert.doesNotMatch(elements.get('#report').innerHTML, /Projetos por área/);
+  assert.match(elements.get('#report').innerHTML, /Simulador anterior/);
   elements.get('#clear').click();
   assert.match(elements.get('#report').innerHTML, /12,0<\/dd>/);
   assert.equal(elements.get('#clear').disabled, true);

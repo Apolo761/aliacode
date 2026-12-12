@@ -1,0 +1,57 @@
+#projeto {
+  background:radial-gradient(ellipse at 75% 25%,#13205096,transparent 52%),#070b16;
+  border-block:1px solid var(--line);
+}
+#projeto .section { padding-block:clamp(40px,5vw,72px) }
+.project-bar,.project-options,.project-content,.delivery,.delivery > div,.tools,.add-tool {
+  display:flex; align-items:center; flex-wrap:wrap; gap:14px;
+}
+.project-bar,.delivery { justify-content:space-between }
+.project-bar { padding-bottom:26px; border-bottom:1px solid var(--line) }
+.project-bar .eyebrow { margin:0 }
+.project-options,.delivery p,.system-label,.request strong { font-size:.86rem; color:var(--muted) }
+.project-options a { display:flex; align-items:center; gap:6px; color:var(--paper); min-height:44px }
+#project-type,.add-tool,[data-fallback] { border:1px solid #ffffff32; border-radius:11px; padding:10px 13px; min-height:44px; font-size:.94rem; color:white; max-width:100%; background:#080e1d }
+.project-content { display:grid; grid-template-columns:minmax(0,43fr) minmax(0,50fr); gap:7%; align-items:start; margin-block:44px }
+#project-title { font-size:clamp(2rem,3.55vw,4.1rem) }
+.request { display:grid; gap:7px; padding-left:18px; border-left:2px solid #577eff; margin:28px 0; overflow-wrap:anywhere }
+.request strong,.system-label { font-weight:510 }
+.tools { margin-top:10px; gap:8px }
+.tools button { font-size:.9rem; padding:9px 14px; border-radius:50px; color:#d6e4ff; border:1px solid #709aff54; background:#415bfc1c; overflow-wrap:anywhere }
+.tools button::after { content:'×'; margin-left:12px; color:var(--blue) }
+.tools button:hover { background:#475be549 }
+.add-tool { flex-wrap:nowrap; margin-top:14px; max-width:370px; padding:4px 6px 4px 14px }
+.add-tool input { min-width:0; width:100%; font-size:1rem }
+.add-tool button { color:#acd0ff; font-size:.85rem; padding:10px }
+[data-to-lab] { margin-top:18px }
+.blueprint { padding:clamp(20px,2.7vw,38px); border-radius:22px; background:linear-gradient(#111d38a6,#080d1dea); border:1px solid #779fff40; box-shadow:inset 0 1px #ccd8ff17 }
+.blueprint h3 { display:flex; align-items:center; gap:14px; font-size:1.3rem; letter-spacing:-.02em }
+.blueprint .spark { color:#9dc2ff }
+.blueprint ol { list-style:none; padding:28px 0 }
+.blueprint li { position:relative; display:flex; gap:16px; line-height:1.45; color:#ced6eb }
+.blueprint li:not(:last-child) { padding-bottom:22px }
+.blueprint li:not(:last-child)::before { content:''; position:absolute; left:17px; top:34px; bottom:0; width:1px; background:linear-gradient(#6993ff,#334faf) }
+.blueprint li > span { flex:none; width:35px; height:35px; border-radius:50%; background:#15234c; border:1px solid #7292ff73; display:grid; place-items:center; font-size:.78rem }
+.blueprint h4 { font-size:.87rem; margin:2px 0 6px; letter-spacing:0; color:#9abfff }
+.blueprint summary { font-size:1rem; padding-block:14px }
+.blueprint details:first-of-type { border-top:1px solid var(--line) }
+.blueprint details p { color:var(--text); padding-bottom:18px }
+.delivery { border-top:1px solid var(--line); padding-top:28px }
+.delivery > div { gap:22px }
+.delivery p { max-width:390px }
+.delivery .button span { border:1px solid #ffffff7a; font-size:.67rem; border-radius:4px; padding:2px 4px }
+[data-status]:not(:empty) { color:var(--blue); margin-top:12px }
+[data-fallback] { margin-top:10px; width:min(430px,100%) }
+
+@media (max-width:850px) {
+  .project-content { grid-template-columns:minmax(0,1fr); gap:30px; margin-block:30px }
+  .project-options { gap:10px }
+  .delivery > div { gap:10px 18px }
+}
+@media (max-width:500px) {
+  .project-options label { width:100% }
+  #project-type { font-size:1rem }
+  .blueprint { padding-inline:16px }
+  .blueprint li { gap:10px }
+  .blueprint li p,.blueprint details p { font-size:.93rem }
+}

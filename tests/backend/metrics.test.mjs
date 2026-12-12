@@ -111,6 +111,42 @@ test('classifies a single campaign source and never sends arbitrary UTM values',
   }
 });
 
+test('accepts every project event for the seven project areas and keeps the previous contract disjoint', async t => {
+  const { env, rows } = database(t);
+  const events = ['project', 'solution', 'refine', 'share', 'download', 'demo'];
+  const areas = ['sales', 'support', 'documents', 'knowledge', 'forecast', 'scheduling', 'vision'];
+  for (const scenario of areas) {
+    for (const event of events) {
+      assert.equal((await post(env, { ...sample, scenario, event })).status, 204);
+    }
+    for (const event of ['page', 'nav', 'hero', 'closing', 'language', 'faq', 'segment', 'scenario', 'estimate', 'exception']) {
+      assert.equal(isMetric({ ...sample, scenario, event }), false);
+    }
+  }
+  for (const event of events) {
+    assert.equal(isMetric({ ...sample, event }), false);
+    assert.equal(isMetric({ ...sample, event, scenario: 'sales', consent: false }), false);
+  }
+  for (const event of ['project', 'refine', 'demo']) {
+    for (const scenario of ['operacao', 'atendimento', 'conhecimento']) {
+      assert.equal(isMetric({ ...sample, event, scenario }), false);
+    }
+  }
+  assert.equal(rows().length, areas.length * events.length);
+});
+
+test('rejects private project fields, image data, identifiers and arbitrary classifications before any D1 write', async t => {
+  const { env, rows } = database(t);
+  const demo = { ...sample, event: 'demo', scenario: 'vision' };
+  for (const extra of [
+    { text: 'private' }, { prompt: 'private' }, { company: 'Example' }, { systems: ['Example'] },
+    { volume: 120 }, { confidence: 0.98 }, { image: 'data:image/png;base64,aGVsbG8=' },
+    { filename: 'private.png' }, { label: 'private' }, { scenario: 'vision ' }, { scenario: 'custom' },
+    { scenario: 5 }, { source: 'contact@example.com' }, { consent: false },
+  ]) assert.equal((await post(env, { ...demo, ...extra })).status, 400);
+  assert.deepEqual(rows(), []);
+});
+
 test('upserts daily totals and separates each dimension without storing request metadata', async t => {
   const { env, rows } = database(t);
   const headers = { 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json; charset=utf-8',

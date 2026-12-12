@@ -18,16 +18,16 @@ try {
       header.site-header { position:absolute; left:64px; top:46px; border:0; background:transparent; }
       header.site-header .nav-shell { margin:0; width:auto; min-height:0; }
       .brand .wordmark { width:180px; }
-      .nav-shell > :not(.brand), .hero-copy > :not(h1, .eyebrow), .segment-rail,
+      .nav-shell > :not(.brand), .hero-copy > :not(h1, .eyebrow), .discover,
       .hero ~ *, footer { display:none !important; }
       .hero { min-height:630px; height:630px; padding:0; }
-      .hero-stage { width:100%; padding:0 64px; }
-      .hero-copy h1 { font-size:84px; }
-      .hero-copy .eyebrow { font-size:21px; }
+      .hero-stage { width:100%; min-height:630px; padding:0 64px; }
+      .hero-copy h1 { font-size:76px; }
+      .hero-copy .eyebrow { font-size:15px; }
       .hero-stage::after { content:'aliacode.com'; font-size:22px; color:#ccc; position:absolute; bottom:52px; }
     `});
     await page.evaluate(async () => {
-      await document.querySelector('.avenue img').decode();
+      await document.querySelector('.identity img').decode();
       await document.fonts.ready;
     });
     await page.screenshot({ path: 'public/share/' + lang + '.jpg', quality: 89 });

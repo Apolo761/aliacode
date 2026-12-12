@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Request } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 
 const consent = '[data-metrics-consent]';
 const preference = 'aliacode:metrics:v1';
@@ -14,18 +14,24 @@ async function capture(context: BrowserContext) {
   return requests;
 }
 
+async function chooseExample(page: Page, area: 'sales' | 'documents' | 'forecast') {
+  await page.locator('[data-example="' + area + '"]').click();
+  await expect(page.locator('#projeto')).toBeVisible();
+  await expect(page.locator('#projeto')).toHaveAttribute('data-intent', area);
+}
+
 test.use({ reducedMotion: 'reduce' });
 
 test.describe('opt-in metrics', () => {
   test.skip(process.env.PUBLIC_METRICS_ENABLED !== 'true', 'Requires a dedicated opt-in build.');
 
-  test('only counts post-consent actions, once per scenario, without raw values', async ({ context, page }) => {
+  test('only counts post-consent actions, once per area, without the project description', async ({ context, page }) => {
     const calls = await capture(context);
     await page.goto('/?utm_source=Google&utm_content=private');
     const checkbox = page.locator(consent);
     await expect(checkbox).toBeVisible();
     await expect(checkbox).not.toBeChecked();
-    await page.locator('[data-scenario="atendimento"]').click();
+    await chooseExample(page, 'sales');
     expect(calls).toHaveLength(0);
 
     const origin = new URL(page.url()).origin;
@@ -35,24 +41,38 @@ test.describe('opt-in metrics', () => {
     const expiry = await page.evaluate(key => Number(localStorage.getItem(key)), preference);
     expect(expiry).toBe(await page.evaluate(ms => Math.floor(Date.now() / ms) + 180, day));
 
-    await page.locator('[data-segment="operacao"]').first().click();
-    const volume = page.locator('[data-estimate-volume]').first();
-    await volume.press('ArrowDown');
-    await volume.press('ArrowUp');
-    const knowledge = page.locator('[data-scenario="conhecimento"]');
-    await knowledge.click();
-    await knowledge.click();
+    await chooseExample(page, 'documents');
+    await chooseExample(page, 'forecast');
+    await chooseExample(page, 'documents');
+    await expect.poll(() => calls.length).toBe(3);
+    await chooseExample(page, 'sales');
     await expect.poll(() => calls.length).toBe(4);
+
+    const privateText = 'Quero agendar consultas pelo WhatsApp';
+    const submittedURLs: string[] = [];
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame()) submittedURLs.push(frame.url());
+    });
+    await page.locator('#challenge').fill(privateText);
+    await page.locator('[data-create]').click();
+    await expect(page.locator('#projeto')).toBeVisible();
+    await expect(page.locator('#projeto')).toHaveAttribute('data-intent', 'scheduling');
+    await expect.poll(() => calls.length).toBe(5);
+    for (const url of [...submittedURLs, page.url()]) {
+      expect(decodeURIComponent(url)).not.toMatch(/quero|agendar|consultas|whatsapp/i);
+    }
     const common = { locale: 'pt-BR', source: 'google', consent: true };
     expect(calls.map(request => request.postDataJSON())).toEqual(expect.arrayContaining([
       { ...common, event: 'page', scenario: 'none' },
-      { ...common, event: 'segment', scenario: 'operacao' },
-      { ...common, event: 'estimate', scenario: 'operacao' },
-      { ...common, event: 'scenario', scenario: 'conhecimento' },
+      { ...common, event: 'solution', scenario: 'documents' },
+      { ...common, event: 'solution', scenario: 'forecast' },
+      { ...common, event: 'solution', scenario: 'sales' },
+      { ...common, event: 'project', scenario: 'scheduling' },
     ]));
     for (const request of calls) {
       expect(request.url()).toBe(origin + '/api/metrics');
       expect(request.method()).toBe('POST');
+      expect(request.postData()).not.toMatch(/quero|agendar|consultas|whatsapp/i);
       const headers = await request.allHeaders();
       expect(headers.origin).toBe(origin);
       expect(headers.cookie).toBeUndefined();
@@ -63,23 +83,26 @@ test.describe('opt-in metrics', () => {
   test('syncs authorization and withdrawal across tabs and page loads', async ({ context, page }) => {
     const calls = await capture(context);
     await page.goto('/');
-    await page.locator(consent).check();
-    await expect.poll(() => calls.length).toBe(1);
-
     const second = await context.newPage();
     await second.goto('/en/?utm_source=private%40example.com');
+    await expect(second.locator(consent)).not.toBeChecked();
+    expect(calls).toHaveLength(0);
+    await page.locator(consent).check();
     await expect(second.locator(consent)).toBeChecked();
     await expect.poll(() => calls.length).toBe(2);
-    expect(calls[1].postDataJSON()).toEqual({
+    expect(calls.map(request => request.postDataJSON())).toContainEqual({
       event: 'page', locale: 'en', scenario: 'none', source: 'other', consent: true,
     });
+    await second.reload();
+    await expect(second.locator(consent)).toBeChecked();
+    await expect.poll(() => calls.length).toBe(3);
     await page.locator(consent).uncheck();
     await expect(second.locator(consent)).not.toBeChecked();
-    await second.locator('[data-scenario="operacao"]').click();
+    await chooseExample(second, 'forecast');
     await second.reload();
     await expect(second.locator(consent)).not.toBeChecked();
     expect(await second.evaluate(key => localStorage.getItem(key), preference)).toBeNull();
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 
   test('expired authorization is removed before the page event', async ({ context, page }) => {
@@ -91,6 +114,7 @@ test.describe('opt-in metrics', () => {
     await expect(page.locator(consent)).toBeVisible();
     await expect(page.locator(consent)).not.toBeChecked();
     expect(await page.evaluate(key => localStorage.getItem(key), preference)).toBeNull();
+    await chooseExample(page, 'sales');
     expect(calls).toHaveLength(0);
   });
 
@@ -105,9 +129,7 @@ test.describe('opt-in metrics', () => {
     });
     await page.goto('/');
     await expect(page.locator('[data-metrics-controls]')).toBeHidden();
-    const scenario = page.locator('[data-scenario="operacao"]');
-    await scenario.click();
-    await expect(scenario).toHaveAttribute('aria-pressed', 'true');
+    await chooseExample(page, 'documents');
     expect(calls).toHaveLength(0);
     expect(errors).toEqual([]);
   });
@@ -123,12 +145,12 @@ test.describe('opt-in metrics', () => {
     await page.goto('/');
     await page.locator(consent).check();
     await expect.poll(() => events).toEqual(['page']);
-    const scenario = page.locator('[data-scenario="operacao"]');
-    await scenario.click();
-    await scenario.click();
-    await expect(scenario).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => events).toEqual(['page', 'scenario']);
+    await chooseExample(page, 'forecast');
+    await expect.poll(() => events).toEqual(['page', 'solution']);
+    await chooseExample(page, 'forecast');
     await page.locator(consent).uncheck();
+    await chooseExample(page, 'sales');
+    expect(events).toEqual(['page', 'solution']);
     expect(errors).toEqual([]);
   });
 
@@ -141,7 +163,7 @@ test.describe('opt-in metrics', () => {
       }, { key: preference, ms: day, name: signal });
       await page.goto('/');
       await expect(page.locator('[data-metrics-controls]')).toBeHidden();
-      await page.locator('[data-scenario="operacao"]').click();
+      await chooseExample(page, 'sales');
       expect(calls).toHaveLength(0);
     });
   }

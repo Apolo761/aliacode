@@ -1,0 +1,63 @@
+---
+import type {Locale} from '../content/site';
+import '../styles/lab.css';
+interface Props {locale:Locale}
+const {locale}=Astro.props;
+const en=locale==='en';
+const copy=en?{
+  label:'Computer vision lab',heading:'How many vehicles are in the yard?',
+  body:'A yard camera can help dispatchers manage the loading queue. Try the sample or use your own photo to locate cars, trucks, buses and motorcycles.',
+  action:'Analyze image',upload:'Use my photo',restore:'Use sample', next:'Design a vision project',
+  note:'Runs on this device. The first analysis downloads the model and engine (up to 17 MB). JPG, PNG or WebP up to 8 MB.',
+  alt:'Three delivery trucks and a van outside a warehouse at dusk.',sample:'AI-generated example',mine:'Your photo',count:'Vehicles detected',
+  result:'Percentages show model confidence. Occlusion, poor lighting and camera angle can affect the result.',
+}:{
+  label:'Laboratório de visão computacional',heading:'Quantos veículos estão no pátio?',
+  body:'Uma câmera pode ajudar a organizar a fila de carga. Teste com esta imagem ou use uma foto sua para localizar carros, caminhões, ônibus e motos.',
+  action:'Analisar imagem',upload:'Usar minha foto',restore:'Usar exemplo',next:'Criar projeto de visão computacional',
+  note:'A análise roda neste aparelho. A primeira execução baixa o modelo e o motor de IA (até 17 MB). JPG, PNG ou WebP de até 8 MB.',
+  alt:'Três caminhões e uma van diante de um centro de distribuição ao anoitecer.',sample:'Exemplo gerado por IA',mine:'Sua foto',count:'Veículos detectados',
+  result:'As porcentagens indicam a confiança do modelo. Sobreposição, pouca luz e ângulo da câmera podem alterar a contagem.',
+};
+---
+<section id="laboratorio" aria-labelledby="lab-title">
+  <div class="wrap section lab-grid">
+    <div class="lab-copy">
+      <p class="eyebrow">{copy.label}</p>
+      <h2 id="lab-title">{copy.heading}</h2>
+      <p class="lead">{copy.body}</p>
+      <div class="lab-actions" data-enhanced hidden>
+        <button type="button" class="button" data-run>
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M2 12h20"/></svg>
+          {copy.action}
+        </button>
+        <button type="button" class="text-link" data-upload>{copy.upload}</button>
+        <input type="file" hidden id="photo" aria-label={copy.upload} accept="image/jpeg,image/png,image/webp"/>
+      </div>
+      <p class="fine" data-enhanced hidden>{copy.note}</p>
+      <a href="#case-vision" data-solution="vision" class="text-link lab-project">{copy.next}</a>
+    </div>
+    <div class="scanner">
+      <div class="scanner-top"><span data-filename data-alt={copy.alt} data-sample={copy.sample} data-mine={copy.mine}>{copy.sample}</span>
+        <button type="button" data-reset-image hidden>{copy.restore}</button>
+      </div>
+      <div class="viewfinder">
+        <div class="photo">
+          <img id="preview" src="/ai/logistics-v1.webp" width="1140" height="760" alt={copy.alt} loading="lazy" />
+          <svg data-overlay aria-hidden="true"></svg>
+        </div>
+      </div>
+      <div role="status" class="lab-state">
+        <p data-progress></p>
+        <div data-analysis hidden>
+          <div><span>{copy.count}</span><strong data-total></strong></div>
+          <p data-classes></p><small>{copy.result}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    import { initVision } from '../lib/vision';
+    initVision();
+  </script>
+</section>

@@ -1,29 +1,25 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Avenue from './Avenue.astro';
 import Logo from './Logo.astro';
+import Identity from './Identity.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
-import Arrow from './Arrow.astro';
 import { content, routes, type Locale } from '../content/site';
-
-interface Props { locale: Locale }
-const { locale } = Astro.props;
-const { home, notFound } = content[locale];
+interface Props {locale:Locale}
+const {locale}=Astro.props;
+const {home,notFound}=content[locale];
 ---
 <Layout locale={locale} notFound>
-  <header class="site-header">
-    <div class="wrap nav-shell">
-      <a class="brand" href={routes[locale]} aria-label={home}><Logo /></a>
-      <LanguageSwitch locale={locale} />
-    </div>
-  </header>
-  <main class="not-found">
-    <Avenue />
-    <div class="wrap">
-      <p class="eyebrow"><span class="signal" aria-hidden="true"></span>{notFound.eyebrow}</p>
-      <h1>{notFound.lines[0]}<br/><em>{notFound.lines[1]}</em></h1>
+  <header class="site-header"><div class="wrap nav-shell">
+    <a class="brand" href={routes[locale]} aria-label={home}><Logo /></a>
+    <LanguageSwitch locale={locale}/>
+  </div></header>
+  <main class="hero not-found">
+    <Identity />
+    <div class="wrap hero-stage"><div class="hero-copy">
+      <p class="eyebrow">{notFound.label}</p>
+      <h1>{notFound.heading}</h1>
       <p class="lead">{notFound.description}</p>
-      <a class="button button-light" href={routes[locale]}>{notFound.back} <Arrow diagonal /></a>
-    </div>
+      <a class="button" href={routes[locale]}>{notFound.back}</a>
+    </div></div>
   </main>
 </Layout>

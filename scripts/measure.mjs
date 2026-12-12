@@ -3,11 +3,14 @@
  * BASE_URL=http://127.0.0.1:4321 SAMPLES=3 node scripts/measure.mjs > resultado.json
  *
  * Chromium sem throttling, um contexto novo por amostra, em série. Mede a
- * abertura até 1 s após load e fontes prontas, antes de rolar para o exemplo.
+ * abertura até 1 s após load, fonte e foto principal prontas, antes da interação.
  * bodyBytes inclui o HTML e os corpos HTTP codificados, sem cabeçalhos.
  * jsDecodedBytes soma JS externo descomprimido e executável inline no HTML.
- * clickMs é o Event Timing do clique em Operação, disponível a partir de 16 ms.
+ * clickMs é o Event Timing de criar projeto, disponível a partir de 16 ms.
  * A mediana dessa duração usa apenas os cliques observados. Não mede INP de campo.
+ * projectReadyMs vai do clique ao primeiro frame com o projeto aberto,
+ * incluindo a carga e a execução local do classificador. projectJsDecodedBytes
+ * registra apenas os bytes de JS adicionais dessa ação, separados da abertura.
  * A saída não inclui URLs, mensagens de console, cabeçalhos ou conteúdo da página.
  */
 import { chromium } from '@playwright/test';
@@ -20,7 +23,7 @@ if (!base || !['http:', 'https:'].includes(base.protocol) || base.href !== base.
 }
 
 function observe() {
-  const marks = { lcpMs: null, cls: 0, clickMs: null };
+  const marks = { lcpMs: null, cls: 0, clickMs: null, projectReadyMs: null };
   window.labMarks = marks;
   let start = 0, last = 0, score = 0;
   function watch(type, update) {
@@ -29,7 +32,18 @@ function observe() {
     observer.observe({ type, buffered: true, ...(type === 'event' && { durationThreshold: 16 }) });
   }
   watch('largest-contentful-paint', entry => { marks.lcpMs = entry.startTime; });
-  watch('event', entry => { if (entry.name === 'click') marks.clickMs = entry.duration; });
+  watch('event', entry => {
+    if (entry.name === 'click' && entry.target?.closest?.('[data-create]')) marks.clickMs = entry.duration;
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest?.('[data-create]')) return;
+    const start = performance.now();
+    requestAnimationFrame(function ready() {
+      if (document.querySelector('#projeto[data-intent]:not([hidden])')) {
+        marks.projectReadyMs = performance.now() - start;
+      } else requestAnimationFrame(ready);
+    });
+  }, true);
   watch('layout-shift', ({ startTime, value, hadRecentInput }) => {
     if (hadRecentInput) return;
     if (!score || startTime - last >= 1000 || startTime - start >= 5000) {
@@ -75,6 +89,14 @@ async function measure(browser, path, viewport) {
     await page.addInitScript(observe);
     page.on('pageerror', () => errors.push('pageerror'));
     page.on('console', msg => { if (msg.type() === 'error') errors.push('console.error'); });
+    page.on('request', req => {
+      const { pathname } = new URL(req.url());
+      if (/^\/vision\/|\/(?:brief|vision_bundle|pdf-lib)[.-]|\.(?:wasm|tflite)$/.test(pathname)) {
+        errors.push('unexpected/vision-or-pdf');
+      }
+      if (stage !== 'input' && stage !== 'interaction' && /\/intent[.-]/.test(pathname)) errors.push('unexpected/classifier');
+      if (pathname === '/api/metrics') errors.push('unexpected/metrics');
+    });
     page.on('requestfailed', req => errors.push('requestfailed/' + req.resourceType()));
     page.on('response', res => {
       if (res.status() >= 400) errors.push(res.status() + '/' + res.request().resourceType());
@@ -83,6 +105,12 @@ async function measure(browser, path, viewport) {
     });
     await page.goto(new URL(path, base).href);
     stage = 'load';
+    const hero = await page.locator('.identity img').evaluate(async img => {
+      await img.decode();
+      return new URL(img.currentSrc).pathname;
+    });
+    const candidates = viewport.width === 390 ? ['/ai/alia-mobile-v1.avif'] : ['/ai/alia-sm-v1.avif', '/ai/alia-v1.avif'];
+    if (!candidates.includes(hero)) errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await page.waitForTimeout(1000);
     Object.assign(result, await page.evaluate(capture), {
@@ -90,12 +118,25 @@ async function measure(browser, path, viewport) {
     });
     if (!result.interLoaded) errors.push('font/inter');
     if (result.lcpMs === null || result.fcpMs === null) errors.push('missing-paint');
+    stage = 'input';
+    const challenge = path === '/' ? 'Quero agendar consultas pelo WhatsApp' : 'Book appointments via WhatsApp';
+    await page.locator('#challenge').fill(challenge);
     stage = 'interaction';
-    const action = page.locator('[data-scenario="operacao"]');
-    await action.click();
+    await page.locator('[data-create]').click();
+    const project = page.locator('#projeto[data-intent="scheduling"]');
+    await project.locator('[data-project-title]').waitFor({ state: 'visible' });
     await page.waitForTimeout(350);
-    if (await action.getAttribute('aria-pressed') !== 'true') errors.push('scenario/unchanged');
-    result.clickMs = await page.evaluate(() => window.labMarks.clickMs);
+    const after = await page.evaluate(capture);
+    result.clickMs = after.clickMs;
+    result.projectReadyMs = after.projectReadyMs;
+    result.projectJsDecodedBytes = after.jsDecodedBytes - result.jsDecodedBytes;
+    if (!Number.isFinite(result.projectReadyMs)) errors.push('project/missing-timing');
+    if (result.projectJsDecodedBytes <= 0) errors.push('project/missing-classifier');
+    const steps = await project.locator('[data-step]').allTextContents();
+    if (steps.length !== 3 || steps.some(step => !step.trim())) errors.push('project/steps');
+    if (await project.locator('[data-problem]').textContent() !== challenge) errors.push('project/request');
+    if (await project.locator('#project-type').inputValue() !== 'scheduling') errors.push('project/type');
+    if (page.url() !== new URL(path + '?ai=scheduling#projeto', base).href) errors.push('project/url');
   } catch {
     errors.push(stage + '/failed');
   } finally {
@@ -118,7 +159,8 @@ try {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       const runs = [];
       for (let i = 0; i < samples; i++) runs.push(await measure(browser, path, viewport));
-      const metrics = ['lcpMs', 'cls', 'fcpMs', 'clickMs', 'requests', 'bodyBytes', 'decodedBytes', 'jsDecodedBytes'];
+      const metrics = ['lcpMs', 'cls', 'fcpMs', 'clickMs', 'projectReadyMs', 'projectJsDecodedBytes',
+        'requests', 'bodyBytes', 'decodedBytes', 'jsDecodedBytes'];
       const medians = Object.fromEntries(metrics.map(key => [key, median(runs.map(run => run[key]))]));
       const observedClicks = runs.filter(run => Number.isFinite(run.clickMs)).length;
       report.cases.push({ path, viewport, medians, observedClicks, runs });
