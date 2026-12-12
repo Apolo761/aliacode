@@ -1,5 +1,6 @@
 #laboratorio {
-  background:radial-gradient(ellipse 54% 78% at 86% 50%,#14357e80,transparent), #070c18;
+  line-height:1.55;
+  background:#101010;
   border-block:1px solid var(--line);
 }
 .lab-grid { display:grid; grid-template-columns:40% 54%; gap:6%; align-items:center }
@@ -7,23 +8,23 @@
 .lab-copy .fine,.scanner-top,.lab-state small { color:var(--muted); font-size:.81rem; line-height:1.55 }
 .lab-copy .fine { max-width:34em }
 .lab-project { margin-top:20px; justify-content:start }
-.scanner { align-self:center; min-width:0; scroll-margin:14px; background:#060a14; border:1px solid #719cff4d; border-radius:18px; padding:0 14px; overflow:hidden; box-shadow:inset 0 1px #aacfff21,0 18px 52px #0004 }
+.scanner { align-self:center; min-width:0; scroll-margin:14px; background:#0a0a0a; border:1px solid #9999994d; border-radius:4px; padding:0 14px; overflow:hidden; box-shadow:none}
 .scanner-top { display:flex; align-items:center; justify-content:space-between; min-height:50px; padding-inline:4px }
-.scanner-top button { color:#afd1ff; min-height:44px }
+.scanner-top button { color:#cdcdcd; min-height:44px }
 [data-filename] { display:flex; align-items:center; gap:9px }
-[data-filename]::before { content:''; width:7px; height:7px; background:#82eaff; box-shadow:0 0 10px #489aff; border-radius:50% }
-.viewfinder { position:relative; background:#03050a; border-radius:9px; overflow:hidden; display:grid; place-items:center }
+[data-filename]::before { content:''; width:7px; height:7px; background:#d5d5d5; box-shadow:none; border-radius:50% }
+.viewfinder { position:relative; background:#050505; border-radius:4px; overflow:hidden; display:grid; place-items:center }
 .photo { position:relative; width:fit-content; max-width:100% }
 #preview { max-width:100%; width:auto; height:auto; max-height:min(62svh,630px) }
-[data-overlay] { position:absolute; inset:0; width:100%; height:100%; fill:#78fff3; pointer-events:none }
-[data-overlay] text { font-weight:660; fill:#012324 }
-.boundary { vector-effect:non-scaling-stroke; stroke:#78fff3; stroke-width:2; fill:#0ff2 }
-.scanner[data-busy] .viewfinder::after { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:#9cffff; box-shadow:0 0 20px 2px #41cfff; animation:scan 1.2s ease-in-out infinite alternate }
+[data-overlay] { position:absolute; inset:0; width:100%; height:100%; fill:#e0e0e0; pointer-events:none }
+[data-overlay] text { font-weight:660; fill:#1c1c1c }
+.boundary { vector-effect:non-scaling-stroke; stroke:#e0e0e0; stroke-width:2; fill:#c7c7c722 }
+.scanner[data-busy] .viewfinder::after { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:#e9e9e9; box-shadow:none; animation:scan 1.2s ease-in-out infinite alternate }
 @keyframes scan { to { top:100% } }
 .lab-state { color:var(--text); padding:0 4px 14px }
 .lab-state p:not(:empty),[data-analysis] { padding:12px 0 4px }
 [data-analysis] > div { display:flex; align-items:center; justify-content:space-between; font-weight:570; color:var(--paper); font-size:1.1rem }
-[data-analysis] strong { font-size:1.85rem; line-height:1.2; color:#87fff1 }
+[data-analysis] strong { font-size:1.85rem; line-height:1.2; color:#e4e4e4 }
 [data-analysis] p:not(:empty) { padding-top:2px }
 .lab-state small { display:block }
 @media(max-width:850px) {
@@ -41,3 +42,10 @@
   .lab-state { padding-bottom:9px }
   .scanner-top { font-size:.77rem }
 }
+
+.scanner .viewfinder,.scanner #preview { border-radius:0 }
+[data-overlay] { fill:white }
+.boundary { stroke:white; fill:#ffffff0e }
+[data-overlay] text { fill:#070707 }
+[data-analysis] strong { color:white }
+.scanner[data-busy] .viewfinder::after { background:white; box-shadow:0 0 14px #fff }

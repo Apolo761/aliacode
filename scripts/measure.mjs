@@ -9,8 +9,9 @@
  * clickMs é o Event Timing de criar projeto, disponível a partir de 16 ms.
  * A mediana dessa duração usa apenas os cliques observados. Não mede INP de campo.
  * projectReadyMs vai do clique ao primeiro frame com o projeto aberto,
- * incluindo a carga e a execução local do classificador. projectJsDecodedBytes
- * registra apenas os bytes de JS adicionais dessa ação, separados da abertura.
+ * incluindo a execução local do classificador. projectJsDecodedBytes registra
+ * o JS adicional desde o preenchimento do pedido, separado da abertura.
+ * As fotos do estúdio e do laboratório são verificadas após as medições.
  * A saída não inclui URLs, mensagens de console, cabeçalhos ou conteúdo da página.
  */
 import { chromium } from '@playwright/test';
@@ -74,6 +75,11 @@ function capture() {
   };
 }
 
+async function decodedSource(img) {
+  await img.decode();
+  return new URL(img.currentSrc).pathname;
+}
+
 async function measure(browser, path, viewport) {
   const context = await browser.newContext({
     viewport, isMobile: viewport.width === 390, deviceScaleFactor: viewport.width === 390 ? 3 : 1,
@@ -105,11 +111,8 @@ async function measure(browser, path, viewport) {
     });
     await page.goto(new URL(path, base).href);
     stage = 'load';
-    const hero = await page.locator('.identity img').evaluate(async img => {
-      await img.decode();
-      return new URL(img.currentSrc).pathname;
-    });
-    const candidates = viewport.width === 390 ? ['/ai/alia-mobile-v1.avif'] : ['/ai/alia-sm-v1.avif', '/ai/alia-v1.avif'];
+    const hero = await page.locator('.avenue img').evaluate(decodedSource);
+    const candidates = viewport.width <= 700 ? ['/frames/avenida-m-1.avif'] : ['/frames/avenida-s-1.avif', '/frames/avenida-1.avif'];
     if (!candidates.includes(hero)) errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await page.waitForTimeout(1000);
@@ -137,6 +140,16 @@ async function measure(browser, path, viewport) {
     if (await project.locator('[data-problem]').textContent() !== challenge) errors.push('project/request');
     if (await project.locator('#project-type').inputValue() !== 'scheduling') errors.push('project/type');
     if (page.url() !== new URL(path + '?ai=scheduling#projeto', base).href) errors.push('project/url');
+    for (const [name, selector, source] of [
+      ['studio', '#aplicacoes picture img', '/frames/studio-1.avif'],
+      ['lab', '#laboratorio img#preview', '/ai/logistics-v1.webp'],
+    ]) {
+      stage = name;
+      const image = page.locator(selector);
+      await image.scrollIntoViewIfNeeded();
+      await page.waitForFunction(target => document.querySelector(target)?.complete, selector);
+      if (await image.evaluate(decodedSource) !== source) errors.push(name + '/source');
+    }
   } catch {
     errors.push(stage + '/failed');
   } finally {

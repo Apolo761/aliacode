@@ -10,6 +10,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /vision/v1/*
   Cache-Control: public, max-age=31536000, immutable
+/frames/*
+  Cache-Control: public, max-age=31536000, immutable
 /ai/*
   Cache-Control: public, max-age=31536000, immutable
 /logo-aliacode.png

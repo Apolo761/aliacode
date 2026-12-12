@@ -1,40 +1,23 @@
 ---
-import Identity from './Identity.astro';
-import Spark from './Spark.astro';
-import { content, type Locale } from '../content/site';
-import { projects } from '../content/projects';
+import Avenue from './Avenue.astro';
+import Logo from './Logo.astro';
+import {content,type Locale} from '../content/site';
 interface Props { locale:Locale }
-const {locale} = Astro.props;
+const {locale}=Astro.props;
 const h=content[locale].hero;
-const options=['sales','documents','forecast'] as const;
 ---
 <section class="hero" id="inicio" aria-labelledby="hero-title">
-  <Identity />
+  <Avenue motion/>
   <div class="wrap hero-stage">
     <div class="hero-copy">
       <p class="eyebrow">{h.label}</p>
-      <h1 id="hero-title">{h.first}{' '}<span>{h.second}</span></h1>
+      <h1 id="hero-title"><span>{h.first}</span>{' '}<span>{h.second}</span></h1>
       <p class="lead">{h.lead}</p>
-      <div class="ask" data-enhanced hidden>
-        <div class="composer">
-          <label class="sr-only" for="challenge">{h.prompt}</label>
-          <textarea id="challenge" maxlength="280" rows="2" autocomplete="off" spellcheck="false" placeholder={h.prompt} aria-describedby="privacy"></textarea>
-          <div class="compose-bar">
-            <span id="privacy"><svg width="14" height="14" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8M10 12v2"/></svg>{h.privacy}</span>
-            <button class="create" type="button" data-create><Spark/>{h.create}</button>
-          </div>
-        </div>
-        <div class="live-match" role="status" hidden><Spark/><span data-match></span><span data-sources></span></div>
-        <div class="starters">
-          {options.map((id,i)=><button data-example={id} type="button" aria-controls="projeto">{h.examples[i]}</button>)}
-        </div>
-        <div class="clarify" hidden data-clarify>
-          <p tabindex="-1" role="status">{locale==='en'?'Which of these tasks is closest to your goal?':'Qual destas tarefas mais se aproxima do seu objetivo?'}</p>
-          <div>{Object.entries(projects[locale]).map(([id,p])=><button type="button" data-choose={id}>{p.name}</button>)}</div>
-        </div>
+      <div class="hero-actions">
+        <a class="button" href="#laboratorio" data-metric="hero">{h.demo}</a>
+        <a class="text-link" href="#aplicacoes">{h.more}</a>
       </div>
-      <a data-static class="button" href="#aplicacoes">{h.more}</a>
     </div>
   </div>
-  <a class="discover" data-metric="hero" href="#aplicacoes">{h.more}</a>
+  <div class="overture" aria-hidden="true"><Logo large/></div>
 </section>

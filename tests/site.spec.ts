@@ -257,7 +257,7 @@ test.describe('static fallback', () => {
       await home(page, locale);
       await expect(page.locator('#challenge')).toBeHidden();
       await expect(page.locator('[data-run]')).toBeHidden();
-      await expect(page.locator('#inicio a[data-static]')).toHaveAttribute('href', '#aplicacoes');
+      await expect(page.locator('#inicio a[href="#aplicacoes"]')).toHaveAttribute('href', '#aplicacoes');
       await expect(page.locator('.closing [data-start]')).toHaveAttribute('href', '#aplicacoes');
       await checkTargets(page);
       const toggle = page.locator('.menu-toggle');

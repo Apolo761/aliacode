@@ -1,6 +1,6 @@
 import {
   PDFDocument, PDFHexString, PDFName, PDFOperator, PDFOperatorNames, PDFString,
-  PageSizes, StandardFonts, endMarkedContent, rgb,
+  PageSizes, StandardFonts, endMarkedContent, grayscale,
 } from 'pdf-lib';
 
 export type Brief = {
@@ -75,8 +75,8 @@ export async function createBrief(data: Brief): Promise<Uint8Array> {
     doc.embedFont(StandardFonts.Helvetica),
     doc.embedFont(StandardFonts.HelveticaBold),
   ]);
-  const ink = rgb(.035, .065, .17), blue = rgb(.13, .22, .93), white = rgb(1, 1, 1);
-  const muted = rgb(.27, .32, .42), rule = rgb(.80, .83, .89);
+  const ink = grayscale(.05), muted = grayscale(.32), white = grayscale(1);
+  const rule = grayscale(.79), light = grayscale(.76);
   const margin = 36, right = width - margin, span = right - margin;
 
   function rect(x: number, top: number, w: number, h: number, color = rule) {
@@ -175,8 +175,16 @@ export async function createBrief(data: Brief): Promise<Uint8Array> {
         ctx.canvas.height = Math.ceil(size * 1.6 * scale);
         ctx.scale(scale, scale);
         ctx.font = face(size);
-        ctx.fillStyle = 'rgb(' + [color.red, color.green, color.blue].map(v => Math.round(v * 255)).join(',') + ')';
+        ctx.fillStyle = 'hsl(0, 0%, ' + color.gray * 100 + '%)';
         ctx.fillText(line, 2, size * 1.1, w);
+        // System emoji fonts can override the specified text colour.
+        const pixels = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+        const rgba = pixels.data;
+        for (let p = 0; p < rgba.length; p += 4) {
+          const gray = Math.round(.2126 * rgba[p] + .7152 * rgba[p + 1] + .0722 * rgba[p + 2]);
+          rgba[p] = rgba[p + 1] = rgba[p + 2] = gray;
+        }
+        ctx.putImageData(pixels, 0, 0);
         const image = await doc.embedPng(ctx.canvas.toDataURL('image/png'));
         page.drawImage(image, {
           x: x - 2, y: height - baseline + size * 1.1 - image.height / scale,
@@ -190,11 +198,11 @@ export async function createBrief(data: Brief): Promise<Uint8Array> {
   // Masthead and project scope.
   for (const path of wordmark) page.drawSvgPath(path, { x: margin, y: height - 31, scale: .212, color: ink });
   const heading = copy.name.toLocaleUpperCase(data.locale);
-  label(heading, right - bold.widthOfTextAtSize(heading, 10), 43, 10, blue);
+  label(heading, right - bold.widthOfTextAtSize(heading, 10), 43, 10, muted);
   rect(margin, 61, span, .7);
   const titleBottom = await block(data.title, margin, 77, span, 57, 28, ink, bold);
   const challenge = titleBottom + 21;
-  label(copy.problem, margin, challenge, 11, blue);
+  label(copy.problem, margin, challenge, 11);
   const bottom = await block(data.problem, margin, challenge + 9, span, 76, 12);
   const systemsTop = bottom + 14;
   label(copy.systems, margin, systemsTop + 10, 10.5, muted);
@@ -206,18 +214,17 @@ export async function createBrief(data: Brief): Promise<Uint8Array> {
   const flowEnd = 481;
   const row = (flowEnd - flowTop - 52) / 3;
   rect(margin, flowTop, span, flowEnd - flowTop, ink);
-  rect(margin, flowTop, 5, 40, blue);
+  rect(margin, flowTop, 5, 40, light);
   label(copy.workflow, margin + 20, flowTop + 27, 16, white);
-  const light = rgb(.68, .75, 1);
   for (const [i, step] of data.steps.entries()) {
     const y = flowTop + 42 + i * row;
-    rect(margin + 20, y, span - 40, .55, rgb(.23, .28, .41));
+    rect(margin + 20, y, span - 40, .55, muted);
     label('0' + (i + 1), margin + 20, y + 21, 10, light);
     label(copy.stages[i], margin + 48, y + 21, 11, white);
     await block(step, margin + 145, y + 11, span - 165, row - 14, 11.5, white);
   }
 
-  label(copy.outcome, margin, 512, 13, blue);
+  label(copy.outcome, margin, 512, 13);
   await block(data.outcome, margin, 522, span, 48, 12.5);
   const half = (span - 28) / 2;
   for (const [i, key] of (['control', 'measure'] as const).entries()) {
@@ -227,16 +234,16 @@ export async function createBrief(data: Brief): Promise<Uint8Array> {
     await block(data[key], x, 611, half, 67, 11, muted);
   }
 
-  rect(margin, 690, span, 79, rgb(.934, .947, 1));
-  label(copy.pilot, margin + 17, 712, 12, blue);
+  rect(margin, 690, span, 79, grayscale(.94));
+  label(copy.pilot, margin + 17, 712, 12);
   await block(data.pilot, margin + 17, 720, span - 34, 40, 11.5);
 
   const link = projectLink(data);
   const length = bold.widthOfTextAtSize(copy.link, 10.5);
-  label(copy.link, margin, 804, 10.5, blue);
-  rect(margin, 807, length, .6, blue);
+  label(copy.link, margin, 804, 10.5);
+  rect(margin, 807, length, .6, ink);
   page.drawSvgPath('M0 9 9 0M1 0h8v8', {
-    x: margin + length + 7, y: height - 796, borderWidth: 1.2, borderColor: blue,
+    x: margin + length + 7, y: height - 796, borderWidth: 1.2, borderColor: ink,
   });
   page.node.addAnnot(doc.context.register(doc.context.obj({
     Type: 'Annot', Subtype: 'Link', Border: [0, 0, 0],

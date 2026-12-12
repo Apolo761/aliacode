@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Logo from './Logo.astro';
-import Identity from './Identity.astro';
+import Avenue from './Avenue.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import { content, routes, type Locale } from '../content/site';
 interface Props {locale:Locale}
@@ -14,7 +14,7 @@ const {home,notFound}=content[locale];
     <LanguageSwitch locale={locale}/>
   </div></header>
   <main class="hero not-found">
-    <Identity />
+    <Avenue />
     <div class="wrap hero-stage"><div class="hero-copy">
       <p class="eyebrow">{notFound.label}</p>
       <h1>{notFound.heading}</h1>

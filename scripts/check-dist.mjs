@@ -14,19 +14,19 @@ assert.match(headers, /script-src 'self' 'wasm-unsafe-eval';/);
 assert.match(headers, /connect-src 'self';/);
 assert.match(headers, /img-src 'self' data: blob:;/);
 assert.match(headers, /frame-ancestors 'none'/);
-for (const prefix of ['/_astro/', '/fonts/', '/ai/', '/vision/v1/']) {
+for (const prefix of ['/_astro/', '/fonts/', '/frames/', '/ai/', '/vision/v1/']) {
   assert.ok(headers.includes(prefix + '*\n  Cache-Control: public, max-age=31536000, immutable'), prefix + ' should be immutable');
 }
 assert.ok(await bytes('fonts/inter-v3.woff2') < 32_000, 'Keep the variable Latin subset below 32 KB');
 const sitemap = await read('sitemap.xml');
 const origin = 'https://aliacode.com';
 const projects = ['sales', 'support', 'scheduling', 'documents', 'knowledge', 'forecast', 'vision'];
-const covers = [
-  ['alia-mobile', 52_000, 104_000],
-  ['alia-sm', 44_000, 85_000],
-  ['alia', 75_000, 145_000],
+const frames = [
+  ['avenida-m', 42_000, 68_000],
+  ['avenida-s', 32_000, 48_000],
+  ['avenida', 55_000, 85_000],
+  ['studio', 35_000, 48_000],
 ];
-const illustrations = { voice: 35_000, prism: 45_000, data: 115_000, logistics: 120_000 };
 const assets = await readdir('dist/_astro');
 const deferred = {};
 for (const name of ['brief', 'intent', 'vision_bundle']) {
@@ -61,14 +61,20 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const html = await read(path);
   const home = origin + '/' + prefix;
   assert.ok(html.includes('class="wordmark"'));
-  assert.ok(html.includes('media="(max-width: 760px)" srcset="/ai/alia-mobile-v1.avif"'));
+  assert.ok(html.includes('class="avenue"'));
+  const pictures = html.match(/<picture\b[^>]*>[\s\S]*?<\/picture>/g) ?? [];
+  const avenue = pictures.find(tag => tag.includes('src="/frames/avenida-1.webp"'));
+  const studio = pictures.find(tag => tag.includes('src="/frames/studio-1.webp"'));
+  assert.ok(avenue?.includes('fetchpriority="high"'), 'Missing high-priority avenue image');
+  assert.ok(studio?.includes('srcset="/frames/studio-1.avif"'), 'Missing studio image or WebP fallback');
   assert.equal(html.match(/fetchpriority="high"/g)?.length, 1);
-  for (const [name] of covers) {
-    for (const ext of ['avif', 'webp']) assert.ok(html.includes('/ai/' + name + '-v1.' + ext));
+  for (const ext of ['avif', 'webp']) {
+    assert.ok(avenue.includes('media="(max-width: 700px)" srcset="/frames/avenida-m-1.' + ext + '"'));
+    assert.ok(avenue.includes('/frames/avenida-s-1.' + ext + ' 1280w') && avenue.includes('/frames/avenida-1.' + ext + ' 1860w'));
   }
   const images = html.match(/<img\b[^>]*>/g) ?? [];
-  for (const name of Object.keys(illustrations)) {
-    assert.ok(images.some(tag => tag.includes('/ai/' + name + '-v1.webp') && tag.includes('loading="lazy"')), name + ' should load lazily');
+  for (const source of ['/frames/studio-1.webp', '/ai/logistics-v1.webp']) {
+    assert.ok(images.some(tag => tag.includes('src="' + source + '"') && tag.includes('loading="lazy"')), source + ' should load lazily');
   }
   assert.equal(html.match(/as="font"/g)?.length, 1);
   assert.ok(html.includes('href="/fonts/inter-v3.woff2"'));
@@ -100,18 +106,15 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   console.log(locale, 'HTML, CSS and JS (gzip) + fonts:', critical, 'bytes');
 }
 
-for (const [name, avif, webp] of covers) {
+for (const [name, avif, webp] of frames) {
   for (const [format, maximum] of [['avif', avif], ['webp', webp]]) {
-    const path = 'ai/' + name + '-v1.' + format;
+    const path = 'frames/' + name + '-1.' + format;
     const size = await bytes(path);
     assert.ok(size > 0 && size < maximum, path + ' exceeds its size budget');
   }
 }
-for (const [name, maximum] of Object.entries(illustrations)) {
-  const path = 'ai/' + name + '-v1.webp';
-  const size = await bytes(path);
-  assert.ok(size > 0 && size < maximum, path + ' exceeds its size budget');
-}
+const sample = await bytes('ai/logistics-v1.webp');
+assert.ok(sample > 0 && sample < 120_000, 'Vision sample should stay below 120 KB');
 
 // Each browser selects just one engine. Count the model and bridge in both
 // alternatives, using uncompressed bytes for the visitor-facing 17 MB limit.

@@ -1,5 +1,4 @@
 ---
-import Spark from './Spark.astro';
 import {projects,keys} from '../content/projects';
 import type {Locale} from '../content/site';
 interface Props {locale:Locale}
@@ -41,7 +40,7 @@ const copy=en?{
         <a class="text-link" href="#laboratorio" data-to-lab>{copy.next}</a>
       </div>
       <div class="blueprint">
-        <h3><Spark/>{copy.flow}</h3>
+        <h3>{copy.flow}</h3>
         <ol>{copy.steps.map((step,i)=><li><span aria-hidden="true">0{i+1}</span><div><h4>{step}</h4><p data-step></p></div></li>)}</ol>
         <details open><summary>{copy.pilot}</summary><p data-pilot></p></details>
         <details><summary>{copy.control}</summary><p data-control></p></details>

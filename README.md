@@ -4,15 +4,15 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-A abertura recebe um desafio em português ou inglês. Um classificador local compara o texto com exemplos dos sete tipos de projeto e pede esclarecimento em caso de dúvida. O resultado é um escopo inicial baseado em modelos editoriais, com o problema informado, os sistemas reconhecidos, um piloto e um critério de avaliação. Não há envio do texto a uma API de IA nem integração com dados do visitante.
+A seção de aplicações recebe um desafio em português ou inglês. Um classificador local compara o texto com exemplos dos sete tipos de projeto e pede esclarecimento em caso de dúvida. O resultado é um escopo inicial baseado em modelos editoriais, com o problema informado, os sistemas reconhecidos, um piloto e um critério de avaliação. Não há envio do texto a uma API de IA nem integração com dados do visitante.
 
 O PDF gerado no navegador inclui a descrição privada e os sistemas que a pessoa editou. O [link de exemplo](https://aliacode.com/?ai=sales#projeto) preserva somente a categoria e o idioma. Os sete exemplos também estão disponíveis sem JavaScript. A página mantém razão social e CNPJ no rodapé, sem formulário comercial, e-mail ou WhatsApp.
 
-O [laboratório](https://aliacode.com/#laboratorio) executa o [detector de objetos do MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/object_detector/web_js) no dispositivo. Aceita JPEG, PNG ou WebP de até 8 MB e 26 megapixels. A imagem é reduzida a até 1280 px no lado maior. O modelo retorna até 30 objetos com escore mínimo de 0,45. Só carros, caminhões, motos e ônibus recebem marcações. A contagem é uma demonstração e pode falhar com veículos pequenos ou sobrepostos.
+O [laboratório](https://aliacode.com/#laboratorio) executa o [detector de objetos do MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/object_detector/web_js) no dispositivo. Aceita JPEG, PNG ou WebP de até 8 MB e 26 megapixels. O navegador precisa de WebAssembly e WebGL para executar o detector. A imagem é reduzida a até 1280 px no lado maior. O modelo retorna até 30 objetos com escore mínimo de 0,45. Só carros, caminhões, motos e ônibus recebem marcações. A contagem é uma demonstração e pode falhar com veículos pequenos ou sobrepostos.
 
 O build verifica o SHA-256 do [EfficientDet Lite0](https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0) e publica o modelo junto ao motor WebAssembly na própria origem. Os termos estão em [Apache 2.0](public/ai/Apache-2.0.txt). Só uma das variantes do motor é requisitada e apenas após iniciar a análise. Ao atualizar MediaPipe ou os pesos, versionar também o caminho em `scripts/vision-assets.mjs`, `vision.ts`, nos cabeçalhos e nos testes.
 
-As imagens em `public/ai/` são ilustrações geradas por IA, inclusive a foto de exemplo. A abertura usa AVIF ou WebP com recorte próprio para celulares e animação breve, desativada com a opção de movimento reduzido. A família Inter e sua licença são servidas pelo site em `public/fonts/`.
+A avenida, o estúdio e o pátio de exemplo são ilustrações fotográficas geradas por IA. O encerramento usa a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/), cedida pelo Earth Sciences and Image Analysis Laboratory, NASA Johnson Space Center. As imagens são exibidas em preto e branco via CSS. A abertura usa AVIF ou WebP com recorte próprio para celulares e animação breve, desativada com a opção de movimento reduzido. A família Inter e sua licença são servidas pelo site em `public/fonts/`.
 
 ## Onde editar
 

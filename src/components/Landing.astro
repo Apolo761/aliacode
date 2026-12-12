@@ -5,40 +5,53 @@ import Hero from './Hero.astro';
 import Project from './Project.astro';
 import Vision from './Vision.astro';
 import Logo from './Logo.astro';
-import Spark from './Spark.astro';
+
 import {company,content,type Locale} from '../content/site';
 import {projects} from '../content/projects';
 import '../styles/project.css';
 interface Props {locale:Locale}
 const {locale}=Astro.props;
 const c=content[locale];
-const designs=[
-  {image:'voice',types:['sales','support','scheduling']},
-  {image:'prism',types:['documents','knowledge']},
-  {image:'data',types:['forecast']},
-] as const;
+const h=c.hero;
+const types=['sales','documents','forecast','support','scheduling','knowledge'] as const;
+const en=locale==='en';
 ---
 <Layout locale={locale}>
   <Header locale={locale}/>
   <main id="conteudo" tabindex="-1">
     <Hero locale={locale}/>
-    <Project locale={locale}/>
     <section class="wrap section" id="aplicacoes" aria-labelledby="app-title">
-      <p class="eyebrow">{c.gallery.label}</p>
-      <h2 id="app-title">{c.gallery.title}</h2>
-      <div class="gallery">
-        {designs.map(({image,types},i)=>
-          <article class="application">
-            <img src={'/ai/'+image+'-v1.webp'} alt="" width="640" height="644" loading="lazy" decoding="async" />
-            <h3>{c.gallery.groups[i][0]}</h3>
-            <p>{c.gallery.groups[i][1]}</p>
-            <div>
-              {types.map(type=>
-                <a href={'#case-'+type} data-solution={type}>{projects[locale][type].name}</a>
-              )}
+      <div class="atelier">
+        <div>
+          <p class="eyebrow">{c.gallery.label}</p>
+          <h2 id="app-title">{c.gallery.title}</h2>
+          <p class="lead" data-enhanced hidden>{c.gallery.about}</p>
+          <div class="ask" data-enhanced hidden>
+            <div class="composer">
+              <label class="sr-only" for="challenge">{h.prompt}</label>
+              <textarea id="challenge" maxlength="280" rows="2" autocomplete="off" spellcheck="false" placeholder={h.prompt} aria-describedby="privacy"></textarea>
+              <div class="compose-bar">
+                <span id="privacy"><svg width="14" height="14" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8M10 12v2"/></svg>{h.privacy}</span>
+                <button class="create" type="button" data-create>{h.create}</button>
+              </div>
             </div>
-          </article>
-        )}
+            <div class="live-match" role="status" hidden><span data-match></span><span data-sources></span></div>
+            <div class="clarify" hidden data-clarify>
+              <p tabindex="-1" role="status">{locale==='en'?'Which of these tasks is closest to your goal?':'Qual destas tarefas mais se aproxima do seu objetivo?'}</p>
+              <div>{Object.entries(projects[locale]).map(([id,p])=><button type="button" data-choose={id}>{p.name}</button>)}</div>
+            </div>
+          </div>
+
+          <p class="index-title">{en?'Explore a project':'Explorar um projeto'}</p>
+          <div class="project-index">
+            {types.map((type,i)=><a href={'#case-'+type} data-example={i<3?type:undefined} data-solution={type}>
+              <span aria-hidden="true">0{i+1}</span>{c.gallery.cases[i]}</a>)}
+          </div>
+        </div>
+        <picture class="studio-shot">
+          <source type="image/avif" srcset="/frames/studio-1.avif" />
+          <img src="/frames/studio-1.webp" width="840" height="1050" loading="lazy" alt="" decoding="async" />
+        </picture>
       </div>
       <div data-static class="library">
         {Object.entries(projects[locale]).map(([key,p])=>
@@ -48,6 +61,7 @@ const designs=[
           </article>)}
       </div>
     </section>
+    <Project locale={locale}/>
     <Vision locale={locale}/>
     <section class="studio wrap section" id="estudio" aria-labelledby="studio-title">
       <div>
@@ -57,9 +71,7 @@ const designs=[
       </div>
       <div class="capabilities">
         {c.studio.details.map(([title,body],i)=>
-          <article><svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" aria-hidden="true">
-            {Array.from({length:6},(_,j)=>i===0 ? <ellipse cx="24" cy={12+j*4.8} rx="19" ry="8" /> : i===1 ? <rect x="9" y="9" width="30" height="30" rx="4" transform={'rotate(' + j*12 + ' 24 24)'} /> : <path d={'M3 '+(44-j*4)+' Q24 '+(28-j*3)+' 44 '+(40-j*7)} />)}
-          </svg><div><h3>{title}</h3><p>{body}</p></div></article>)}
+          <article><span aria-hidden="true">0{i+1}</span><div><h3>{title}</h3><p>{body}</p></div></article>)}
       </div>
     </section>
     <section class="faq wrap section" id="perguntas" aria-labelledby="faq-title">
@@ -67,9 +79,13 @@ const designs=[
       <div>{c.questions.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
     <section class="closing" aria-labelledby="close-title">
+      <img loading="lazy" decoding="async" src="/frames/sp-iss-1.webp" alt="" width="1000" height="697" />
       <div class="wrap section">
         <h2 id="close-title">{c.close}</h2>
-        <a class="button" href="#aplicacoes" data-start data-metric="closing"><Spark/>{c.navCta}</a>
+        <a class="button" href="#aplicacoes" data-start data-metric="closing">{c.navCta}</a>
+        <a class="credit" href="https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/" rel="noreferrer">
+          {en?'São Paulo at night':'São Paulo à noite'} · NASA / ISS006-E-44689
+        </a>
       </div>
     </section>
   </main>

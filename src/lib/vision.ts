@@ -3,6 +3,19 @@ import { trackMetric } from './metrics';
 type Box = { category:string; score:number; x:number; y:number; width:number; height:number };
 const svg = 'http://www.w3.org/2000/svg';
 
+// MediaPipe uploads images through WebGL even with CPU inference.
+// Only probe after a failure so successful runs use the default renderer.
+function hasWebGL() {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
 function markers(layer: SVGSVGElement, width: number, height: number, boxes: Box[]) {
   layer.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   const unit = width / (layer.clientWidth < 460 ? 462 : 560);
@@ -143,6 +156,11 @@ export function initVision() {
       } finally { detector.close(); }
     } catch {
       clear();
+      if (!hasWebGL()) {
+        announce(en ? 'Analysis unavailable. WebGL could not start. Try a different browser or device.' :
+          'Análise indisponível. Não foi possível iniciar o WebGL. Tente outro navegador ou dispositivo.');
+        return;
+      }
       announce(en ? 'Analysis unavailable. Check your connection and try again in a browser with WebAssembly.' :
         'Análise indisponível. Confira a conexão e tente de novo em um navegador com WebAssembly.');
     } finally { busy(false); }

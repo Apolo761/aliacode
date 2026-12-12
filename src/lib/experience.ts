@@ -168,12 +168,6 @@ export function initExperience(currentSection: () => string) {
     }, 220);
   });
   document.querySelectorAll<HTMLButtonElement>('[data-choose]').forEach(b => b.onclick = () => create(area(b.dataset.choose)));
-  document.querySelectorAll<HTMLButtonElement>('[data-example]').forEach(b => {
-    b.onclick = () => {
-      const id = area(b.dataset.example);
-      if (id) openProject(id);
-    };
-  });
   document.querySelectorAll<HTMLAnchorElement>('[data-solution]').forEach(link => {
     const id=area(link.dataset.solution)!;
     link.href = '?ai='+id+'#projeto';
