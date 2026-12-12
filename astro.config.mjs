@@ -1,4 +1,3 @@
-import { visionAssets } from './scripts/vision-assets.mjs';
 import { defineConfig } from 'astro/config';
 import { access, copyFile } from 'node:fs/promises';
 
@@ -13,7 +12,6 @@ export default defineConfig({
     hooks: {
       'astro:build:done': async ({ dir }) => {
         // Pages looks for a 404.html in the requested directory before falling back to the root.
-        await visionAssets(dir);
         const destination = new URL('en/404.html', dir);
         await access(destination).catch(() => copyFile(new URL('en/404/index.html', dir), destination));
       },

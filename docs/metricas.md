@@ -1,8 +1,10 @@
-# Métricas de uso da AliaCode
+# Métricas históricas da AliaCode
 
-A coleta vem desligada. Quando o ambiente está configurado, o [cliente](../src/lib/metrics.ts) só registra ações após autorização no navegador. A escolha é opcional e independente do uso dos projetos e do laboratório.
+A página pública atual não usa o cliente de métricas, cookies, armazenamento do navegador nem sinais do ponteiro para análise. A política `connect-src 'none'` impede que o documento faça chamadas de coleta. O movimento da gravura é um efeito gráfico local.
 
-## O que se mede
+A função e o banco D1 permanecem disponíveis para versões em cache e reversão. As consultas abaixo mostram os dados dessas experiências anteriores. Não interprete a queda de eventos após a mudança como uma queda de tráfego.
+
+## Eventos das páginas anteriores
 
 Cada evento geral conta uma vez por carregamento. Cada evento de projeto conta uma vez por área no mesmo carregamento. Por exemplo, cinco interações com a demonstração de visão computacional geram um único registro de `demo` em `vision`. Recarregar a página inicia outra contagem.
 
@@ -22,24 +24,13 @@ As áreas aceitas são vendas (`sales`), atendimento (`support`), documentos (`d
 
 Os idiomas são `pt-BR` e `en`. A origem considera o `utm_source` da página atual. A [lista permitida](../src/lib/metrics-schema.js) inclui `google`, `bing`, `linkedin`, `instagram`, `facebook`, `meta`, `youtube`, `newsletter` e `partner`. A ausência do parâmetro produz `untagged`. Valores desconhecidos, vazios ou repetidos produzem `other`. A atribuição não acompanha o visitante entre páginas.
 
-## Preferência e limites
+## Compatibilidade
 
-- A pessoa pode marcar e desmarcar a opção no rodapé. O navegador guarda somente o dia UTC de expiração na chave `aliacode:metrics:v1` do `localStorage`, por até 180 dias. Desmarcar remove a preferência e interrompe novos envios. A atividade anterior à autorização não entra em fila.
-- Do Not Track e Global Privacy Control bloqueiam a coleta no cliente e na API. Sem acesso ao armazenamento, o cliente permanece desligado.
-- A [função](../functions/api/metrics.js) aceita apenas JSON por `POST /api/metrics`, de mesma origem, sem parâmetros na URL, com `consent: true`, quatro dimensões válidas e até 256 bytes. O cliente omite cookies, o caminho e a consulta do referenciador. As métricas não recebem a descrição do pedido, empresa, sistemas, números digitados, PDF, imagem, nome do arquivo, classificação da imagem ou grau de confiança. O código de métricas não grava IP, identificadores nem cabeçalhos. A configuração de logs da infraestrutura é independente.
-- O D1 guarda somente totais por dia UTC, idioma, evento, cenário e origem. A expiração da autorização no navegador não remove os totais já agregados. A tabela mantém o histórico agregado sem expurgo automático. A janela de 28 dias do relatório limita a consulta, sem apagar o histórico.
+A [função](../functions/api/metrics.js) recebe os eventos de versões anteriores em `POST /api/metrics`. A validação de origem, dimensões permitidas, consentimento, limites e sinais de privacidade continua em vigor. O D1 guarda totais por dia UTC, idioma, evento, cenário e origem.
 
-## Ativação na Cloudflare
+Os ambientes de preview e produção usam bancos D1 distintos, com binding `METRICS_DB`. A variável `PUBLIC_METRICS_ENABLED` controla o endpoint legado. Ela não ativa métricas na página atual. Nenhuma migração é necessária para publicar a versão editorial.
 
-1. Separe as bases de preview e produção. Aplique [0001_site_metrics.sql](../migrations/0001_site_metrics.sql) no D1 do ambiente escolhido. A migração cria uma tabela e pode ser reaplicada.
-2. No projeto Pages `aliacode`, associe o [binding D1](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases) `METRICS_DB` e defina a variável pública `PUBLIC_METRICS_ENABLED=true` no build e no runtime. Ela não contém senha. Restrinja a [invocação de Functions](https://developers.cloudflare.com/pages/functions/routing/#functions-invocation-routes) à rota da API.
-3. A função limita as gravações a 600 por minuto em cada instância do Worker, sem distinguir visitantes. Esse contador reinicia com a instância. Para controlar volume global, acompanhe o D1 e configure regras de limite de tráfego na zona conforme a demanda. A validação de origem e a declaração de consentimento não autenticam clientes. Um cliente automatizado pode imitar eventos válidos.
-4. Faça novo deploy no ambiente escolhido. Em preview, confirme que não há chamadas antes de aceitar. Aceite, personalize um projeto duas vezes na mesma área e use o laboratório. Verifique uma única ocorrência de `refine` nessa área e o evento `demo` na área do laboratório. Desmarque a preferência e verifique que as ações seguintes não geram envios. Repita com os sinais de privacidade ligados.
-5. Para desativar, remova a variável ou defina `false` e refaça o deploy. Sem a variável de runtime ou o binding, a função retorna 404 sem acessar o banco.
-
-Os testes de contrato usam SQLite em memória na VPS ou no CI. Execute `npm run test:unit` com Node 22.12 ou posterior. A suíte verifica também a migração, o intervalo de 28 dias, a separação por área e o tratamento de divisores ausentes. A validação com o binding D1 real é uma etapa separada.
-
-Para verificar o cliente, use uma build dedicada na VPS com `PUBLIC_METRICS_ENABLED=true` e execute `PUBLIC_METRICS_ENABLED=true npm run test:e2e -- tests/backend/metrics-client.spec.ts` no mesmo ambiente. O Playwright intercepta as chamadas da API para que o teste não altere contadores reais. A suíte cobre expiração, revogação em outra aba, sinais de privacidade, armazenamento bloqueado e indisponibilidade da rede.
+Para verificar o isolamento na VPS, execute `npm run test:unit` e `npm run test:e2e -- tests/backend/metrics-client.spec.ts`. A suíte intercepta as requisições e inclui uma visita com consentimento legado prévio.
 
 ## Leitura dos resultados
 
@@ -77,7 +68,7 @@ node scripts/insights.mjs < "$output/resultado.json" > "$output/painel.html"
 printf '%s\n' "$output/painel.html"
 ```
 
-Para medir a versão pública, use a base `aliacode-metrics-production`. Mantenha cada ambiente separado. A exportação do Wrangler e o HTML contêm resultados internos. Não os coloque em `public/`, no repositório nem em artefatos públicos. A filtragem muda a exibição. O arquivo continua contendo todas as linhas agregadas da consulta.
+Para consultar o histórico da versão pública, use a base `aliacode-metrics-production`. Mantenha cada ambiente separado. A exportação do Wrangler e o HTML contêm resultados internos. Não os coloque em `public/`, no repositório nem em artefatos públicos. A filtragem muda a exibição. O arquivo continua contendo todas as linhas agregadas da consulta.
 
 O painel inclui apenas pares de idioma e origem com alguma ação ligada a uma área. Uma consulta vazia pode indicar que um visitante aceitou a medição, mas não interagiu com nenhum cenário. Nesse caso, verifique a consulta de páginas e chamadas acima. Quando há uma ação sem visualizações correspondentes, o painel omite a razão por 100 para evitar um resultado enganoso.
 

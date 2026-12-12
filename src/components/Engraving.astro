@@ -1,0 +1,32 @@
+---
+interface Props { type: 'vision' | 'sales' | 'forecast' }
+const { type } = Astro.props;
+---
+<canvas class="engraving" data-engraving={type} width="1200" height="1000" aria-hidden="true"></canvas>
+
+<style>
+  .engraving { display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; }
+  @media (scripting: none) { .engraving { display: none; } }
+</style>
+
+<script>
+  const plates = document.querySelectorAll<HTMLCanvasElement>('canvas[data-engraving]');
+  const draw = async (plate: HTMLCanvasElement) => {
+    try {
+      const {engrave}=await import('../lib/engraving');
+      engrave(plate);
+    } catch {
+      // Keep the caption readable if a stale page loses its optional art module.
+      plate.hidden=true;
+    }
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        observer.unobserve(entry.target);
+        void draw(entry.target as HTMLCanvasElement);
+      }
+    });
+    plates.forEach(plate => observer.observe(plate));
+  } else plates.forEach(draw);
+</script>

@@ -1,6 +1,7 @@
 ---
 import Avenue from './Avenue.astro';
 import Logo from './Logo.astro';
+import Lettering from './Lettering.astro';
 import {content,type Locale} from '../content/site';
 interface Props { locale:Locale }
 const {locale}=Astro.props;
@@ -8,16 +9,27 @@ const h=content[locale].hero;
 ---
 <section class="hero" id="inicio" aria-labelledby="hero-title">
   <Avenue motion/>
+  <div class="optics" aria-hidden="true">
+    <div class="glass">
+      <canvas class="lens" width="790" height="660"></canvas>
+      <svg viewBox="0 0 79 66" class="mark" fill="none" stroke="currentColor">
+        <path vector-effect="non-scaling-stroke" d="M0 66 32 0h15l32 66H64L39.5 15 15 66Z" />
+      </svg>
+    </div>
+  </div>
   <div class="wrap hero-stage">
     <div class="hero-copy">
       <p class="eyebrow">{h.label}</p>
-      <h1 id="hero-title"><span>{h.first}</span>{' '}<span>{h.second}</span></h1>
+      <h1 id="hero-title">
+        <span class="sr-only">{h.first} {h.second}</span>
+        <Lettering lines={[h.first,h.second]}/>
+      </h1>
       <p class="lead">{h.lead}</p>
-      <div class="hero-actions">
-        <a class="button" href="#laboratorio" data-metric="hero">{h.demo}</a>
-        <a class="text-link" href="#aplicacoes">{h.more}</a>
-      </div>
     </div>
   </div>
   <div class="overture" aria-hidden="true"><Logo large/></div>
 </section>
+<script>
+  import { engraveCity } from '../lib/lens';
+  engraveCity();
+</script>

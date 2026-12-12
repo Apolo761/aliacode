@@ -4,8 +4,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { content, routes, type Locale } from '../src/content/site';
 
 const locales = ['pt-BR', 'en'] as const;
-const sections = ['aplicacoes', 'laboratorio', 'estudio', 'perguntas'] as const;
-const projectIds = ['documents', 'forecast', 'knowledge', 'sales', 'scheduling', 'support', 'vision'];
 const origin = 'https://aliacode.com';
 
 test.use({ reducedMotion: 'reduce' });
@@ -69,31 +67,96 @@ async function checkHeaders(page: Page, headers: Record<string, string>) {
     expect(headers['permissions-policy']).toContain(permission + '=()');
   }
   const policy = headers['content-security-policy'];
-  for (const rule of ["default-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "form-action 'none'"]) {
+  for (const rule of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "form-action 'none'"]) {
     expect(policy).toContain(rule);
   }
+  expect(policy).toMatch(/connect-src '(?:self|none)'(?:;|$)/);
   expect(policy).not.toMatch(/'unsafe-(inline|eval)'/);
+}
+
+async function header(page: Page, locale: Locale) {
+  const copy = content[locale];
+  await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  const bar = page.locator('header');
+  await expect(bar.locator('a:visible')).toHaveCount(3);
+  await expect(bar.locator('.brand')).toHaveAccessibleName(copy.home);
+  await expect(bar.locator('.brand svg')).toBeVisible();
+  const languages = bar.locator('.language-switch');
+  await expect(languages).toHaveAccessibleName(copy.languageLabel);
+  await expect(languages.locator('[aria-current=page]')).toHaveAttribute('lang', locale);
+  for (const lang of locales) {
+    const link = languages.locator('a[lang="' + lang + '"]');
+    await expect(link).toHaveAttribute('hreflang', lang);
+    await expect(link).toHaveAttribute('href', routes[lang]);
+    await expect(link).toHaveAccessibleName(lang === 'en' ? 'English' : 'Português (Brasil)');
+  }
 }
 
 async function home(page: Page, locale: Locale) {
   const copy = content[locale];
-  await expect(page.locator('html')).toHaveAttribute('lang', locale);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.hero.first + ' ' + copy.hero.second);
-  await expect(page.locator('header .language-switch [aria-current=page]')).toHaveAttribute('lang', locale);
-  await expect(page.locator('.footer-company')).toContainText('ALIACODE DESENVOLVIMENTO DE SOFTWARE LTDA');
-  await expect(page.locator('.footer-company')).toContainText('58.056.597/0001-76');
+  await header(page, locale);
+  await expect(page.locator('header .brand')).toHaveAttribute('href', '#inicio');
+  const h1 = page.getByRole('heading', { level: 1 });
+  const headline = copy.hero.first + ' ' + copy.hero.second;
+  await expect(h1).toHaveAccessibleName(headline);
+  await expect(h1.locator('.sr-only')).toHaveText(headline);
+  const lettering = h1.locator('svg.lettering[aria-hidden=true]');
+  await expect(lettering).toBeVisible();
+  await expect(lettering.locator('g')).toHaveCount(2);
+  for (const [i, line] of [copy.hero.first, copy.hero.second].entries()) {
+    await expect(lettering.locator('g').nth(i).locator('path')).toHaveCount(line.replace(/\s/g, '').length);
+  }
+  await expect(page.locator('#inicio .avenue img[fetchpriority=high]')).toBeVisible();
+  for (const text of [copy.hero.label, copy.hero.lead]) {
+    await expect(page.locator('#inicio').getByText(text, { exact: true })).toBeVisible();
+  }
+
+  const applications = page.locator('#aplicacoes');
+  await expect(applications.locator('h2')).toHaveText(copy.applications);
+  const figures = applications.locator('figure');
+  await expect(figures).toHaveCount(3);
+  for (const [i, [title, text]] of copy.cases.entries()) {
+    const caption = figures.nth(i).locator('figcaption');
+    await expect(caption.getByRole('heading', { level: 3, name: title, exact: true })).toBeVisible();
+    await expect(caption.getByText(text, { exact: true })).toBeVisible();
+  }
+  const scene = page.locator('#logistica');
+  await expect(scene.getByRole('img', { name: copy.scene.alt })).toBeVisible();
+  await expect(scene.locator('svg[aria-hidden=true] rect')).toHaveCount(4);
+  for (const text of [copy.scene.label, copy.scene.title, copy.scene.text, copy.scene.caption]) {
+    await expect(scene.getByText(text, { exact: true })).toBeVisible();
+  }
+  const studio = page.locator('#estudio');
+  await expect(studio.locator('picture.studio-shot img')).toBeVisible();
+  for (const text of [copy.studio.label, copy.studio.title, copy.studio.about, copy.studio.craft]) {
+    await expect(studio.getByText(text, { exact: true })).toBeVisible();
+  }
+  const credit = page.locator('.closing a[href^="https://science.nasa.gov/"]');
+  await expect(credit).toBeVisible();
+  await expect(credit).toContainText(copy.night + ' · NASA');
+  const company = page.locator('footer .footer-company');
+  await expect(company).toBeVisible();
+  await expect(company).toContainText('ALIACODE DESENVOLVIMENTO DE SOFTWARE LTDA');
+  await expect(company).toContainText('58.056.597/0001-76');
+  await expect(page.locator('form, input, textarea, select, button, [role=button], [data-metrics-controls]')).toHaveCount(0);
+  await expect(page.locator('a[download], a[href*="?ai="], a[href*="#projeto"], a[href^="mailto:"], a[href*="wa.me"]')).toHaveCount(0);
+  await checkTargets(page);
+  await noOverflow(page);
 }
 
 for (const locale of locales) {
   const path = routes[locale];
   const copy = content[locale];
   test.describe(locale, () => {
-    test('localized metadata, headers, assets, links and initial controls', async ({ page }, info) => {
+    test('localized page, metadata, headers and visual assets', async ({ page }, info) => {
       const errors: string[] = [];
       page.on('pageerror', e => errors.push(e.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('requestfailed', req => errors.push(req.url()));
       page.on('response', res => { if (res.status() >= 400) errors.push(res.status() + ' ' + res.url()); });
+      page.on('request', request => {
+        if (new URL(request.url()).pathname === '/api/metrics') errors.push('Unexpected metrics request');
+      });
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await checkHeaders(page, response!.headers());
@@ -108,177 +171,87 @@ for (const locale of locales) {
       }
       const json = await page.locator('script[type="application/ld+json"]').textContent();
       expect(JSON.parse(json!)).toMatchObject({ '@type': 'Organization', name: 'AliaCode', taxID: '58.056.597/0001-76' });
-      await expect(page.locator('header[data-ready]')).toBeVisible();
-      await expect(page.locator('a .arrow, button .arrow')).toHaveCount(0);
-      await expect(page.locator('a,button').filter({hasText:/[↗→↑↓←↘↙↖]/})).toHaveCount(0);
-      await expect(page.locator('#challenge')).toHaveAccessibleName(copy.hero.prompt);
-      await expect(page.locator('[data-create]')).toBeEnabled();
-      await expect(page.locator('[data-example]')).toHaveCount(3);
-      await expect(page.locator('#projeto')).toBeHidden();
-      await expect(page.locator('.library')).toBeHidden();
-      await expect(page.locator('a[href^="mailto:"], a[href*="wa.me"], form')).toHaveCount(0);
-      const catalog = await page.locator('[data-solution]').evaluateAll(links => links.map(link => [
-        link.getAttribute('data-solution'), link.getAttribute('href'),
-      ]).sort());
-      expect(catalog).toEqual(projectIds.map(id => [id, '?ai=' + id + '#projeto']));
-      await checkTargets(page);
       await expect(page.locator('link[rel=preload][as=font]')).toHaveAttribute('href', '/fonts/inter-v3.woff2');
       expect(await page.evaluate(async () => {
         await document.fonts.ready;
         return [...document.fonts].map(f => [f.family.replace(/["']/g, ''), f.status]);
       })).toEqual([['Inter', 'loaded']]);
-      await expect(page.locator('#inicio img[fetchpriority=high]')).toHaveCount(1);
       await page.evaluate(async () => Promise.all([...document.images].map(async image => {
         image.loading = 'eager';
         await image.decode();
         if (!image.naturalWidth) throw new Error('Undecoded image ' + image.currentSrc);
       })));
-      await noOverflow(page);
-      // A full-page screenshot can switch responsive image sources on WebKit.
-      expect(errors).toEqual([]);
       const prefix = 'test-results/' + info.project.name + '-' + locale;
       await page.screenshot({ path: prefix + '-hero.png', animations: 'disabled' });
+      // The drawings load as their figures enter the viewport. A visible
+      // canvas on its own does not prove any strokes were painted.
+      const plates = page.locator('#aplicacoes canvas.engraving');
+      await expect(plates).toHaveCount(3);
+      for (const plate of await plates.all()) {
+        await plate.scrollIntoViewIfNeeded();
+        await expect.poll(() => plate.evaluate((canvas: HTMLCanvasElement) => {
+          const preview = document.createElement('canvas');
+          preview.width = 60;
+          preview.height = 50;
+          const ctx = preview.getContext('2d')!;
+          ctx.drawImage(canvas, 0, 0, 60, 50);
+          return ctx.getImageData(0, 0, 60, 50).data.some((value, i) => i % 4 === 3 && value > 0);
+        })).toBe(true);
+      }
+      await page.locator('#estudio').scrollIntoViewIfNeeded();
+      await page.locator('footer').screenshot({ path: prefix + '-footer.png', animations: 'disabled' });
+      expect(errors).toEqual([]);
+      // Full-page screenshots can switch responsive image sources on WebKit.
       await page.screenshot({ path: prefix + '-full.png', fullPage: true, animations: 'disabled' });
-      await page.locator('.site-footer').screenshot({ path: prefix + '-footer.png', animations: 'disabled' });
     });
 
-    test('keyboard navigation, active links, FAQ, project CTA and back to top', async ({ page }) => {
+    test('keyboard skip link, brand and accessible reading order', async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator('header[data-ready]')).toBeVisible();
+      await audit(page);
       const skip = page.locator('.skip-link');
+      await expect(skip).toHaveAttribute('href', '#conteudo');
+      await expect(skip).toHaveAccessibleName(copy.skip);
       await skip.focus();
+      await expect(skip).toBeInViewport();
       await skip.press('Enter');
-      await expect(page.locator('#conteudo')).toBeFocused();
-      const toggle = page.locator('.menu-toggle');
-      const mobile = await toggle.isVisible();
-      const nav = page.locator(mobile ? '#mobile-links' : '#main-nav');
-      if (mobile) {
-        await toggle.press('Enter');
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        await expect(toggle).toHaveAccessibleName(copy.closeMenu);
-        await page.keyboard.press('Tab');
-        await expect(nav.locator('a').first()).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await expect(toggle).toBeFocused();
-      }
-      for (const [i, id] of sections.entries()) {
-        if (mobile) await toggle.click();
-        const link = nav.locator('a[href="#' + id + '"]');
-        await expect(link).toHaveAccessibleName(copy.nav[i]);
-        await link.click();
-        await expect(page).toHaveURL(path + '#' + id);
-        await expect(page.locator('#' + id + ' h2')).toBeInViewport();
-        await expect(link).toHaveAttribute('aria-current', 'location');
-        if (mobile) {
-          await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-          await expect(toggle).toHaveAccessibleName(copy.openMenu);
-        }
-      }
-      const faq = page.locator('.faq details');
-      await expect(faq).toHaveCount(copy.questions.length);
-      for (const [i, [question, answer]] of copy.questions.entries()) {
-        const item = faq.nth(i);
-        const summary = item.locator('summary');
-        await expect(summary).toHaveText(question);
-        await summary.click();
-        await expect(item.locator('p')).toBeVisible();
-        await expect(item.locator('p')).toHaveText(answer);
-        await summary.press('Enter');
-        await expect(item.locator('p')).toBeHidden();
-      }
-      await page.locator('.closing [data-start]').click();
-      await expect(page).toHaveURL(path + '#challenge');
-      await expect(page.locator('#challenge')).toBeInViewport();
-      await page.locator('footer a.text-link').click();
-      await expect(page.locator('h1')).toBeInViewport();
-      await noOverflow(page);
+      await expect(page.locator('main#conteudo')).toBeFocused();
+      await page.locator('header .brand').press('Enter');
+      await expect(page).toHaveURL(path + '#inicio');
+      await expect(page.locator('#inicio')).toBeInViewport();
     });
 
-    test('accessible home and expanded AI project, FAQ and menu', async ({ page }) => {
-      test.slow();
-      await page.goto(path);
-      await expect(page.locator('#challenge')).toBeVisible();
-      await audit(page);
-      await page.locator('.faq summary').first().click();
-      await page.locator('[data-example="sales"]').click();
-      await expect(page.locator('#projeto')).toBeVisible();
-      await page.locator('#projeto details').evaluateAll(items => {
-        items.forEach(item => { (item as HTMLDetailsElement).open = true; });
-      });
-      const toggle = page.locator('.menu-toggle');
-      if (await toggle.isVisible()) await toggle.click();
-      await audit(page);
-    });
-
-    test('missing page is localized, excluded from indexing and links home', async ({ page }) => {
+    test('localized 404 is accessible, excluded from indexing and links home', async ({ page }) => {
+      // Astro preview only resolves the root 404 for a missing path.
       const direct = locale === 'en' && !process.env.BASE_URL;
       const response = await page.goto(direct ? '/en/404.html' : path + 'missing-route/');
-      // Astro's preview only serves the root 404 for missing paths.
       if (!direct) expect(response?.status()).toBe(404);
-      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await header(page, locale);
       await expect(page).toHaveTitle(copy.notFound.title);
       await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
       await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
       await expect(page.locator('.not-found h1')).toHaveText(copy.notFound.heading);
+      await expect(page.locator('.not-found .lead')).toHaveText(copy.notFound.description);
       await noOverflow(page);
+      await checkTargets(page);
       await audit(page);
       await page.getByRole('link', { name: copy.notFound.back, exact: true }).click();
-      await home(page, locale);
+      await expect(page).toHaveURL(path);
+      await expect(page.locator('#inicio')).toBeInViewport();
     });
   });
 }
 
-test('language switch keeps the visible section and project but drops unrelated query data', async ({ page }) => {
-  await page.goto('/?ai=sales&utm_source=partner&private=omit#projeto');
-  await expect(page.locator('#projeto')).toBeInViewport();
-  await page.getByRole('link', { name: 'English', exact: true }).click();
-  await expect(page).toHaveURL('/en/?ai=sales#projeto');
-  await home(page, 'en');
-  await expect(page.locator('#project-type')).toHaveValue('sales');
-  await page.locator('#estudio').evaluate(section => section.scrollIntoView({ block: 'start' }));
-  await expect(page.locator('#estudio h2')).toBeInViewport();
-  await page.getByRole('link', { name: 'Português (Brasil)', exact: true }).click();
-  await expect(page).toHaveURL('/?ai=sales#estudio');
-  await home(page, 'pt-BR');
-  await expect(page.locator('#estudio h2')).toBeInViewport();
-  await page.goto('/?ai=sales&ai=vision&private=omit#aplicacoes');
-  await expect(page.locator('#challenge')).toBeVisible();
-  await expect(page.locator('#projeto')).toBeHidden();
-  await expect(page.locator('[data-language-path="/en/"]')).toHaveAttribute('href', '/en/#aplicacoes');
-});
-
-test.describe('static fallback', () => {
-  test.use({ javaScriptEnabled: false });
-  test('visitors can read all seven project examples and navigate in both languages', async ({ page }) => {
-    await page.goto('/');
-    for (const locale of locales) {
-      if (locale === 'en') await page.getByRole('link', { name: 'English', exact: true }).click();
-      await home(page, locale);
-      await expect(page.locator('#challenge')).toBeHidden();
-      await expect(page.locator('[data-run]')).toBeHidden();
-      await expect(page.locator('#inicio a[href="#aplicacoes"]')).toHaveAttribute('href', '#aplicacoes');
-      await expect(page.locator('.closing [data-start]')).toHaveAttribute('href', '#aplicacoes');
-      await checkTargets(page);
-      const toggle = page.locator('.menu-toggle');
-      if (await toggle.isVisible()) await toggle.click();
-      await page.getByRole('navigation').locator('a[href="#aplicacoes"]:not([data-start])').click();
-      if (await page.locator('.mobile-nav[open]').isVisible()) await toggle.click();
-      await expect(page.locator('#aplicacoes')).toBeInViewport();
-      const examples = page.locator('.library article');
-      await expect(examples).toHaveCount(projectIds.length);
-      for (const id of projectIds) {
-        const link = page.locator('[data-solution="' + id + '"]');
-        await expect(link).toHaveAttribute('href', '#case-' + id);
-        await link.click();
-        const example = page.locator('#case-' + id);
-        await expect(example).toBeInViewport();
-        await expect(example.locator('h3')).toHaveText(/\S/);
-        await expect(example.locator('li')).toHaveCount(3);
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(javaScriptEnabled ? 'standard navigation' : 'without JavaScript', () => {
+    test.use({ javaScriptEnabled });
+    test('language links open clean URLs with all content available', async ({ page }) => {
+      await page.goto('/?utm_source=partner&private=omit#estudio');
+      for (const locale of ['en', 'pt-BR'] as const) {
+        await page.locator('header .language-switch a[lang="' + locale + '"]').click();
+        await expect(page).toHaveURL(routes[locale]);
+        if (javaScriptEnabled) await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        else await home(page, locale);
       }
-      await page.locator('.faq summary').first().click();
-      await expect(page.locator('.faq details p').first()).toBeVisible();
-      await noOverflow(page);
-    }
+    });
   });
-});
+}

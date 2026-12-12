@@ -22,15 +22,17 @@ try {
       .hero ~ *, footer { display:none !important; }
       .hero { min-height:630px; height:630px; padding:0; }
       .hero-stage { width:100%; min-height:630px; padding:0 64px; }
-      .hero-copy h1 { font-size:76px; }
+      .hero-copy { width:50%; } .hero-copy h1 { margin-top:25px; }
       .hero-stage { position:relative; }
       .hero-copy .eyebrow { font-size:15px; }
+      .optics { width:46%; }
       .hero-stage::after { content:'aliacode.com'; font-size:22px; color:#ccc; position:absolute; bottom:52px; }
     `});
     await page.evaluate(async () => {
       await document.querySelector('.avenue img').decode();
       await document.fonts.ready;
     });
+    await page.waitForSelector('.lens[data-ready]', {state:'attached'});
     await page.screenshot({ path: 'public/share/' + lang + '.jpg', quality: 89 });
     await page.close();
   }
