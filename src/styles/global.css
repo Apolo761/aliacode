@@ -199,13 +199,13 @@ h1 em, h2 em {
   color: var(--muted); font-size: clamp(15px, 1.1vw, 18px); line-height: 1.65; letter-spacing: -.012em;
 }
 .solution p { max-width: 34ch; }
-.solution img { transition: transform .4s; margin-left: 12%; }
+.solution .solution-mark { max-width: 100%; height: auto; transition: transform .4s; margin-left: 12%; }
 .solution-link {
   display: grid; place-items: center; width: 50px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #484848;
   justify-self: end; transition: background .2s, color .2s;
 }
 .solution:is(:hover,:focus-visible) .solution-link { background: white; color: var(--ink); }
-.solution:is(:hover,:focus-visible) img { transform: rotate(-10deg) scale(1.1); }
+.solution:is(:hover,:focus-visible) .solution-mark { transform: rotate(-10deg) scale(1.1); }
 .solution:is(:hover,:focus-visible) p { color: var(--silver); }
 .process-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; }
 .process-grid article { border-top: 1px solid #444; padding-top: 28px; }
@@ -266,7 +266,7 @@ details[open] summary span::after { transform: rotate(0); }
   .segments button { gap: 10px; min-height: 80px; }
   .section-intro { grid-template-columns: 26% 1fr; }
   .solution { grid-template-columns: 5% 21% 30% 1fr 60px; }
-  .solution img { width: 79px; }
+  .solution .solution-mark { width: 79px; }
   .solution p { font-size: 14px; }
   .solution-link { width: 43px; }
 }
@@ -309,7 +309,7 @@ details[open] summary span::after { transform: rotate(0); }
   .section-intro .eyebrow { margin: 0; }
   .solution { grid-template-columns: 16% 1fr 60px; row-gap: 10px; padding-block: 28px; }
   .solution .index { display: none; }
-  .solution img { grid-row: span 2; width: min(84%,82px); margin: 0; }
+  .solution .solution-mark { grid-row: span 2; width: min(84%,82px); margin: 0; }
   .solution p { grid-column: 2; max-width: 53ch; }
   .solution-link { grid-column: 3; grid-row: 1 / 3; }
   .solution h3 { max-width: none; }
@@ -342,7 +342,7 @@ details[open] summary span::after { transform: rotate(0); }
   h2, .about h2, .faq h2 { font-size: clamp(38px, 9vw, 55px); }
   .section-intro h2 em { display: block; }
   .solution { grid-template-columns: 1fr 44px; gap: 12px; padding-block: 20px 28px; }
-  .solution img { grid-row: 1; width: 68px; margin-left: -6px; }
+  .solution .solution-mark { grid-row: 1; width: 68px; margin-left: -6px; }
   .solution-link { grid-column: 2; grid-row: 1; width: 42px; }
   .solution h3, .solution p { grid-column: 1 / -1; }
   .solution h3 { padding: 0; font-size: 25px; }

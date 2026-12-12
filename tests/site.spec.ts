@@ -43,6 +43,7 @@ for (const locale of locales) {
       expect(await page.locator('a[href^="#"]').evaluateAll(links => links.every(link => !!document.getElementById(link.getAttribute('href')!.slice(1))))).toBe(true);
       await expect(page.locator('a[href^="mailto:"], a[href*="wa.me"], form')).toHaveCount(0);
       await expect(page.locator('.live-workflow')).toBeVisible();
+      await expect(page.locator('.solution svg.solution-mark[aria-hidden=true]')).toHaveCount(4);
       expect(await page.evaluate(() => [...document.fonts].every(font => font.status === 'loaded'))).toBe(true);
       expect(await page.evaluate(() => Promise.all([...document.images].map(async image => {
         image.loading = 'eager';

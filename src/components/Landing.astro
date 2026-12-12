@@ -5,10 +5,15 @@ import Hero from './Hero.astro';
 import Logo from './Logo.astro';
 import Arrow from './Arrow.astro';
 import Workflow from './Workflow.astro';
+import Agents from '../marks/agents.svg';
+import Data from '../marks/data.svg';
+import Flows from '../marks/flows.svg';
+import Software from '../marks/software.svg';
 import { company, content, type Locale } from '../content/site';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
+const marks = { agents: Agents, data: Data, flows: Flows, software: Software };
 const { solutionsHeading, solutions, process, steps, about, faq, questions, closing, footer } = content[locale];
 ---
 <Layout locale={locale}>
@@ -22,15 +27,18 @@ const { solutionsHeading, solutions, process, steps, about, faq, questions, clos
         <h2 id="solutions-title">{solutionsHeading.lines[0]} <em>{solutionsHeading.lines[1]}</em></h2>
       </div>
       <div class="solution-list">
-        {solutions.map(({kind, area, title, text}, i) => (
-          <a class="solution" href={`#caso-${area}`} data-solution={area} data-metric="solution">
-            <span class="index" aria-hidden="true">0{i + 1}</span>
-            <img alt="" loading="lazy" src={`/marks/${kind}.svg`} width="96" height="80" />
-            <h3>{title}</h3>
-            <p>{text}</p>
-            <span class="solution-link"><span class="sr-only">{solutionsHeading.action}</span><Arrow diagonal /></span>
-          </a>
-        ))}
+        {solutions.map(({ kind, area, title, text }, i) => {
+          const Mark = marks[kind];
+          return (
+            <a class="solution" href={`#caso-${area}`} data-solution={area} data-metric="solution">
+              <span class="index" aria-hidden="true">0{i + 1}</span>
+              <Mark class="solution-mark" aria-hidden="true" width={96} height={80} />
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <span class="solution-link"><span class="sr-only">{solutionsHeading.action}</span><Arrow diagonal /></span>
+            </a>
+          );
+        })}
       </div>
     </section>
 
