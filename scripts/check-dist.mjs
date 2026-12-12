@@ -32,13 +32,69 @@ assert.ok(!(await readdir('dist')).includes('vision'), 'No runtime model or Wasm
 const dynamic = assets.find(name => /^engraving[.-].*\.js$/.test(name));
 assert.ok(dynamic && await compressed('_astro/'+dynamic)<6500, 'Engravings must stay small and deferred');
 
+function section(html, id) {
+  const block = html.match(new RegExp('<(section|article)\\b[^>]*\\sid="' + id + '"[^>]*>[\\s\\S]*?</\\1>'))?.[0];
+  assert.ok(block, 'Missing section #' + id);
+  return block;
+}
+
+function checkOpening(hero) {
+  assert.match(hero, /class="avenue"[\s\S]*?<svg\b[^>]*class="trails\b[^"]*"[^>]*>[\s\S]*?<path\b/);
+  assert.match(hero, /<h1\b[^>]*id="hero-title"[^>]*>[\s\S]*?class="lettering"/);
+  assert.match(hero, /class="overture"[^>]*>\s*<svg\b[^>]*class="wordmark\b/);
+  assert.doesNotMatch(hero, /<canvas\b|class="(?:optics|mark|lens)\b/);
+  assert.equal(hero.match(/<img\b/g)?.length, 1, 'Only the avenue photograph belongs in the opening');
+  const drawings = hero.match(/<svg\b[^>]*>/g) ?? [];
+  assert.equal(drawings.filter(tag => tag.includes('class="wordmark')).length, 1);
+  assert.equal(drawings.filter(tag => tag.includes('class="lettering"')).length, 1);
+  assert.ok(drawings.every(tag => /class="(?:trails|wordmark|lettering)(?:\s|")/.test(tag)), 'Unexpected opening artwork');
+}
+
+// Read the emitted sources, including responsive alternatives and hashed files.
+async function checkPhoto(block, id) {
+  const images = block.match(/<img\b[^>]*>/g) ?? [];
+  assert.ok(images.length, 'Missing image in #' + id);
+  for (const tag of images) {
+    assert.match(tag, /loading="lazy"/);
+    assert.match(tag, /\swidth="[1-9]\d*"/);
+    assert.match(tag, /\sheight="[1-9]\d*"/);
+    assert.match(tag, /\ssrc="[^"]+"/);
+  }
+  const sources = new Set();
+  for (const tag of block.match(/<(?:img|source)\b[^>]*>/g) ?? []) {
+    for (const [, list] of tag.matchAll(/\s(?:src|srcset)="([^"]+)"/g)) {
+      for (const candidate of list.split(',')) {
+        const url = new URL(candidate.trim().split(/\s+/)[0], origin);
+        assert.equal(url.origin, origin, 'Images must be local in #' + id);
+        sources.add(url.pathname.slice(1));
+      }
+    }
+  }
+  for (const path of sources) {
+    const size = await bytes(path);
+    assert.ok(size > 0 && size <= 150_000, path + ' exceeds the 150 KB photo budget');
+  }
+}
+
+function checkQuestions(block) {
+  assert.match(block, /<dl\b/);
+  assert.doesNotMatch(block, /\shidden(?:\s|=|>)|aria-expanded=/);
+  const items = [...block.matchAll(/<(dt|dd)\b([^>]*)>([\s\S]*?)<\/\1>/g)];
+  assert.ok(items.length >= 12 && items.length % 2 === 0, 'Expected at least six question and answer pairs');
+  for (const [i, [, tag, attrs, text]] of items.entries()) {
+    assert.equal(tag, i % 2 ? 'dd' : 'dt');
+    assert.doesNotMatch(attrs, /aria-hidden="true"/);
+    assert.ok(text.replace(/<[^>]*>/g, '').trim(), 'Questions and answers must be readable without JavaScript');
+  }
+}
+
 // Follow static imports, including shared entry dependencies, once per page.
-// import() calls and Vite's associated preload maps are only used on demand.
+// The engraving module is loaded when the illustrations enter the viewport.
 async function criticalBytes(path, html) {
   const resources = new Set(Array.from(html.matchAll(/(?:src|href)="\/(?!\/)([^"#?]+\.(?:m?js|css|woff2|png|webp|svg|wasm|tflite))"/g), match => match[1]));
   let critical = await compressed(path);
   for (const asset of resources) {
-    assert.ok(asset !== '_astro/' + dynamic, asset + ' loaded before interaction');
+    assert.ok(asset !== '_astro/' + dynamic, asset + ' must stay deferred');
     const size = await bytes(asset);
     if (asset.endsWith('.woff2')) critical += size;
     if (/\.(?:css|m?js)$/.test(asset)) {
@@ -58,7 +114,7 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const html = await read(path);
   const home = origin + '/' + prefix;
   assert.ok(html.includes('class="wordmark"'));
-  assert.ok(html.includes('class="avenue"'));
+  checkOpening(section(html, 'inicio'));
   const pictures = html.match(/<picture\b[^>]*>[\s\S]*?<\/picture>/g) ?? [];
   const avenue = pictures.find(tag => tag.includes('src="/frames/avenida-1.webp"'));
   const studio = pictures.find(tag => tag.includes('src="/frames/studio-1.webp"'));
@@ -75,11 +131,13 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   }
   assert.equal(html.match(/as="font"/g)?.length, 1);
   assert.ok(html.includes('href="/fonts/inter-v3.woff2"'));
-  assert.ok(!/<(?:form|input|textarea|button|select|details|video|iframe)\b|data-metrics|data-create|data-download|data-run/.test(html));
-  assert.ok(html.includes('id="hero-title"') && html.includes('class="lettering"'));
-  assert.ok(html.includes('class="lens"') && html.includes('class="overture"'));
-  assert.equal(html.match(/data-engraving=/g)?.length, 3);
+  assert.doesNotMatch(html, /<(?:form|input|textarea|button|select|details|summary|dialog|video|iframe)\b|role="(?:button|switch|tab|checkbox|radio)"|data-metric|data-create|data-download|data-run/);
+  assert.equal(html.match(/<canvas\b/g)?.length, 3);
+  assert.equal(section(html, 'aplicacoes').match(/<canvas\b[^>]*data-engraving=/g)?.length, 3);
   assert.ok(html.includes('id="logistica"') && html.includes('id="estudio"'));
+  for (const id of ['voz', 'demanda']) await checkPhoto(section(html, id), id);
+  assert.match(section(html, 'metodo'), /<h2\b[^>]*>[\s\S]+?<\/h2>/);
+  checkQuestions(section(html, 'perguntas'));
   assert.ok(images.some(tag => tag.includes('/frames/sp-iss-1.webp') && tag.includes('loading="lazy"')));
   assert.ok(html.includes('<html lang="' + locale + '"'));
   assert.ok(html.includes('rel="canonical" href="' + home + '"'));

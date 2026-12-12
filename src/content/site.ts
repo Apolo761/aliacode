@@ -16,7 +16,7 @@ export const content = {
     applications:'Aplicações de IA',
     cases:[
       ['Visão computacional','Um risco na pintura aparece por um segundo na linha de montagem. A câmera registra a passagem e a IA mostra ao inspetor onde olhar.'],
-      ['Agentes de voz','O cliente liga para mudar a entrega. O agente ouve o pedido, confere as rotas e confirma o novo horário durante a ligação.'],
+      ['Agentes de voz','Na oficina, o técnico dita o que encontrou no motor. O agente identifica as peças, confirma as quantidades e prepara a ordem de serviço.'],
       ['Previsão de demanda','Um produto começa a vender mais em três lojas. O modelo cruza as vendas com o prazo do fornecedor e sinaliza onde repor primeiro.'],
     ],
     scene:{
@@ -44,7 +44,7 @@ export const content = {
     applications:'AI applications',
     cases:[
       ['Computer vision','A scratch in the paint comes into view for a second on the assembly line. A camera captures the part and the AI shows the inspector where to look.'],
-      ['Voice agents','A customer calls to change a delivery. The agent listens, checks available routes and confirms the new time before the call ends.'],
+      ['Voice agents','A mechanic describes an engine problem out loud. The agent identifies the parts, confirms quantities and drafts the work order.'],
       ['Demand forecasting','Sales of one item pick up across three stores. The model weighs recent sales against supplier lead times to flag where to restock first.'],
     ],
     scene:{

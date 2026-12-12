@@ -5,8 +5,8 @@
  * no mesmo idioma e tamanho de tela. Use as mesmas condições de rede e navegador.
  *
  * Chromium sem throttling, um contexto novo por amostra, em série. Mede a
- * abertura até 1 s após load, fonte, foto principal e gravura local prontas.
- * lensReadyMs marca a sinalização do canvas desde o início da navegação.
+ * abertura até 1 s após load, fonte e foto principal prontas.
+ * heroResponseMs mede o fim da resposta da foto desde o início da navegação.
  * bodyBytes inclui o HTML e os corpos HTTP codificados, sem cabeçalhos.
  * jsDecodedBytes soma JS externo descomprimido e executável inline no HTML.
  * As medidas com prefixo full incluem a rolagem até as demais fotografias.
@@ -28,14 +28,8 @@ if (process.env.BASELINE_FILE && !Array.isArray(baseline?.cases)) {
 }
 
 function observe() {
-  const marks = { lcpMs: null, cls: 0, lensReadyMs: null, longTaskMs: 0 };
+  const marks = { lcpMs: null, cls: 0, longTaskMs: 0 };
   window.labMarks = marks;
-  const lens = new MutationObserver(() => {
-    if (!document.querySelector('.hero .lens[data-ready]')) return;
-    marks.lensReadyMs = performance.now();
-    lens.disconnect();
-  });
-  lens.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-ready'] });
   let start = 0, last = 0, score = 0;
   function watch(type, update) {
     if (!PerformanceObserver.supportedEntryTypes.includes(type)) return;
@@ -58,12 +52,14 @@ function observe() {
 
 function capture() {
   const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+  const hero = document.querySelector('.hero .avenue img').currentSrc;
   const scripts = entries.filter(e => e.initiatorType === 'script' || /\.m?js$/.test(new URL(e.name).pathname));
   const images = entries.filter(e => e.initiatorType === 'img' || /\.(avif|webp|png|jpe?g|svg)$/.test(new URL(e.name).pathname));
   const inline = [...document.scripts].filter(s => !s.src && (!s.type || /^(module|text\/javascript)$/.test(s.type)));
   const bytes = (items, key) => items.reduce((sum, item) => sum + item[key], 0);
   return {
     ...window.labMarks,
+    heroResponseMs: entries.find(e => e.name === hero)?.responseEnd ?? null,
     fcpMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
     requests: entries.length,
     bodyBytes: bytes(entries, 'encodedBodySize'),
@@ -117,12 +113,10 @@ async function measure(browser, path, viewport) {
     const hero = await page.locator('.hero .avenue img').evaluate(decodedSource);
     if (!/\.avif$/.test(hero) || hero.includes('-m-') !== (viewport.width <= 700)) errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    stage = 'lens';
-    const lens = page.locator('.hero .lens[data-ready]');
-    await lens.waitFor({ state: 'attached' });
-    if (!await lens.evaluate(el => el instanceof HTMLCanvasElement && el.width > 0 && el.height > 0)) {
-      errors.push('lens/canvas');
-    }
+    if (await page.locator('.hero canvas').count()) errors.push('hero/unexpected-canvas');
+    if (!await page.locator('.hero .avenue .trails path').count()) errors.push('hero/trails');
+    if (!await page.locator('.hero h1 .lettering').isVisible()) errors.push('hero/lettering');
+    if (await page.locator('.hero .overture .wordmark').count() !== 1) errors.push('hero/overture');
     stage = 'capture';
     await page.waitForTimeout(1000);
     Object.assign(result, await page.evaluate(capture), {
@@ -130,9 +124,15 @@ async function measure(browser, path, viewport) {
     });
     if (!result.fontLoaded) errors.push('font/missing');
     if (result.lcpMs === null || result.fcpMs === null) errors.push('missing-paint');
-    if (!Number.isFinite(result.lensReadyMs)) errors.push('lens/missing-timing');
+    if (!Number.isFinite(result.heroResponseMs)) errors.push('hero/missing-timing');
+    stage = 'engravings';
+    const prints = await page.locator('#aplicacoes canvas[data-engraving]').all();
+    if (prints.length !== 3) errors.push('engravings/count');
+    for (const print of prints) await print.scrollIntoViewIfNeeded();
     for (const [name, selector] of [
-      ['logistics', '.negative img'],
+      ['logistics', '#logistica img'],
+      ['voice', '#voz img'],
+      ['demand', '#demanda img'],
       ['studio', '.studio-shot img'],
       ['closing', '.closing img'],
     ]) {
@@ -143,6 +143,13 @@ async function measure(browser, path, viewport) {
       await image.evaluate(decodedSource);
       if (await image.getAttribute('loading') !== 'lazy') errors.push(name + '/loading');
     }
+    stage = 'content';
+    if (!await page.locator('#metodo').isVisible()) errors.push('method/missing');
+    const questions = await page.locator('#perguntas dt, #perguntas dd').evaluateAll(items =>
+      items.length >= 12 && items.length % 2 === 0 && items.every((item, index) =>
+        item.tagName === (index % 2 ? 'DD' : 'DT') && item.textContent.trim() &&
+        item.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
+    if (!questions) errors.push('faq/content');
     stage = 'full';
     await page.waitForTimeout(350);
     const full = await page.evaluate(capture);
@@ -175,7 +182,7 @@ try {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       const runs = [];
       for (let i = 0; i < samples; i++) runs.push(await measure(browser, path, viewport));
-      const metrics = ['lcpMs', 'cls', 'fcpMs', 'lensReadyMs', 'longTaskMs',
+      const metrics = ['lcpMs', 'cls', 'fcpMs', 'heroResponseMs', 'longTaskMs',
         'requests', 'bodyBytes', 'decodedBytes', 'jsDecodedBytes', 'imageBodyBytes',
         'fullCls', 'fullRequests', 'fullBodyBytes', 'fullImageBodyBytes', 'fullJsDecodedBytes'];
       const medians = Object.fromEntries(metrics.map(key => [key, median(runs.map(run => run[key]))]));

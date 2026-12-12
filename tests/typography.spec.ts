@@ -52,8 +52,15 @@ async function inspect() {
   const root = document.body;
   // Ignore full-bleed background photography. Portraits, illustrations and
   // navigation links occupy their own space alongside the text.
-  const obstacles = [...root.querySelectorAll<HTMLElement>('a[href], picture.studio-shot, canvas.engraving')]
-    .filter(el => !el.closest(excluded) && el.clientWidth && getComputedStyle(el).visibility === 'visible')
+  const obstacleSelector = 'a[href], picture.studio-shot, canvas.engraving, #voz img, #demanda img';
+  const obstacles = [...root.querySelectorAll<HTMLElement>(obstacleSelector)]
+    .filter(el => {
+      if (el.closest(excluded) || !el.clientWidth || getComputedStyle(el).visibility !== 'visible') return false;
+      if (el.localName !== 'img') return true;
+      const frame = el.closest('picture') ?? el;
+      const css = getComputedStyle(frame);
+      return css.position !== 'absolute' && css.zIndex !== '-1';
+    })
     .map(el => ({ el, rect: el.getBoundingClientRect() }));
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
@@ -71,7 +78,7 @@ async function inspect() {
       lines.push({ rect, label });
       if (rect.left < -2 || rect.right > viewport + 2) issues.add('outside viewport: ' + label);
     }
-    const heading = parent.closest('h1, h2, h3, h4');
+    const heading = parent.closest('h1, h2, h3, h4, dt');
     if (heading) {
       for (const { el, rect } of obstacles) {
         if (el.contains(heading) || heading.contains(el)) continue;
@@ -151,7 +158,8 @@ if (process.env.TYPOGRAPHY === '1') {
               const common = ['header .brand', 'header a[lang="pt-BR"]', 'header a[lang="en"]', 'main h1'];
               const sections = route === 'home'
                 ? ['#inicio .lettering', '#inicio .avenue img', '#inicio .lead', '#aplicacoes h2',
-                  '#logistica h2', '#logistica img', '#estudio picture.studio-shot img', '#estudio h2',
+                  '#logistica h2', '#logistica img', '#voz h2', '#voz img', '#demanda h2', '#demanda img',
+                  '#estudio picture.studio-shot img', '#estudio h2', '#metodo', '#perguntas',
                   '.closing .credit', 'footer .footer-company']
                 : ['.not-found .lead', '.not-found a'];
               for (const selector of [...common, ...sections]) {
@@ -160,6 +168,10 @@ if (process.env.TYPOGRAPHY === '1') {
               if (route === 'home') {
                 await expect(page.locator('#aplicacoes figure:visible')).toHaveCount(3);
                 await expect(page.locator('#aplicacoes h3:visible')).toHaveCount(3);
+                await expect(page.locator('#metodo ol > li:visible')).toHaveCount(3);
+                const questions = await page.locator('#perguntas dt').count();
+                expect(questions).toBeGreaterThanOrEqual(6);
+                await expect(page.locator('#perguntas dt:visible + dd:visible')).toHaveCount(questions);
               }
               for (const issue of await page.evaluate(inspect)) failures.add(name + ' ' + issue);
               if (process.env.TYPOGRAPHY_SHOTS === '1') {

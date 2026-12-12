@@ -4,11 +4,13 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-O conteúdo completo é legível em ordem, sem cliques. A abertura combina a avenida com um desenho do A da marca. As linhas seguem a luminosidade da cena. O movimento do mouse altera apenas a posição e o reflexo da gravura. Os títulos são letreiros vetoriais em português e inglês com equivalentes em HTML.
+O conteúdo completo é legível em ordem, sem cliques. A abertura revela a avenida com cortes do logotipo e rastros de luz. Em telas com mouse, a iluminação da foto responde ao ponteiro se a preferência de movimento permitir. Os títulos são letreiros vetoriais em português e inglês com equivalentes em HTML.
 
 As três gravuras das aplicações são curvas geradas no navegador. Entram uma vez ao chegar à tela. Com movimento reduzido, as peças já aparecem completas. Sem JavaScript, os textos, as fotos e a localização dos veículos continuam disponíveis.
 
-A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento usa a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
+Depois do pátio, as cenas de voz e previsão mostram uma remarcação de entrega e um intervalo de quatro dias sem estoque. São exemplos ilustrativos. A seção do estúdio apresenta o problema de classificação retomado no método. O FAQ tem sete respostas visíveis no HTML, inclusive com JavaScript desativado.
+
+As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento usa a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
 
 O exemplo de logística usa a saída pré-calculada do EfficientDet Lite0 em uma imagem fixa de 1140 × 760. O array `fleet` em [Landing.astro](src/components/Landing.astro) contém posição e tamanho das caixas, em pixels da imagem original. A imagem e as quatro marcações são um conjunto. Ao trocar a imagem, calcule as marcações novamente na VPS. Nenhum modelo é enviado ao visitante.
 
@@ -16,10 +18,11 @@ O exemplo de logística usa a saída pré-calculada do EfficientDet Lite0 em uma
 
 | Conteúdo | Arquivos |
 | --- | --- |
-| Textos e metadados | [site.ts](src/content/site.ts), [Layout.astro](src/layouts/Layout.astro) |
-| Abertura | [Hero.astro](src/components/Hero.astro), [Lettering.astro](src/components/Lettering.astro), [lens.ts](src/lib/lens.ts) |
-| Gravuras | [Engraving.astro](src/components/Engraving.astro), [engraving.ts](src/lib/engraving.ts) |
+| Textos e metadados | [site.ts](src/content/site.ts), [narrative.ts](src/content/narrative.ts), [Layout.astro](src/layouts/Layout.astro) |
+| Abertura | [Hero.astro](src/components/Hero.astro), [Lettering.astro](src/components/Lettering.astro), [Avenue.astro](src/components/Avenue.astro) |
+| Gravuras | [Engraving.astro](src/components/Engraving.astro), [engraving.ts](src/lib/engraving.ts), [Signal.astro](src/components/Signal.astro) |
 | Narrativa e imagens | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
+| Voz, previsão, método e FAQ | [Operations.astro](src/components/Operations.astro), [Approach.astro](src/components/Approach.astro), [narrative.css](src/styles/narrative.css) |
 | Publicação | [Cabeçalhos](public/_headers), [roteamento](public/_routes.json), [validações](scripts/check-dist.mjs) |
 
 ## Validação na nuvem
@@ -46,7 +49,7 @@ TYPOGRAPHY=1 npm run test:e2e -- tests/typography.spec.ts --project=desktop --wo
 SAMPLES=3 npm run --silent measure > medidas.json
 ```
 
-O script mede carregamentos com cache frio, deslocamento visual, bytes e tempo até o desenho da abertura. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o endereço de loopback do preview na VPS, confira as duas imagens e compile novamente.
+O script mede carregamentos com cache frio, deslocamento visual, bytes e tempo de resposta da foto de abertura. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o endereço de loopback do preview na VPS, confira as duas imagens e compile novamente.
 
 ## Publicação e reversão
 

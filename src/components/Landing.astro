@@ -2,6 +2,9 @@
 import Layout from '../layouts/Layout.astro';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
+import Operations from './Operations.astro';
+import Approach from './Approach.astro';
+import '../styles/narrative.css';
 import Engraving from './Engraving.astro';
 import Logo from './Logo.astro';
 import {company,content,type Locale} from '../content/site';
@@ -49,6 +52,7 @@ const fleet=[[43,261,158,90],[188,241,265,130],[308,253,369,211],[562,274,564,36
         <p class="exposure-note">{c.scene.caption}</p>
       </div>
     </section>
+    <Operations locale={locale}/>
     <section class="studio wrap" id="estudio" aria-labelledby="studio-title">
       <div>
         <p class="eyebrow">{c.studio.label}</p>
@@ -61,6 +65,7 @@ const fleet=[[43,261,158,90],[188,241,265,130],[308,253,369,211],[562,274,564,36
         <img src="/frames/studio-1.webp" width="840" height="1050" loading="lazy" alt="" decoding="async" />
       </picture>
     </section>
+    <Approach locale={locale}/>
   </main>
   <footer class="closing">
     <img loading="lazy" decoding="async" src="/frames/sp-iss-1.webp" alt="" width="1000" height="697" />
