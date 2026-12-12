@@ -1,0 +1,32 @@
+---
+import Logo from './Logo.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+import Arrow from './Arrow.astro';
+import { content, sections, type Locale } from '../content/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = content[locale];
+const items = sections.map((id, i) => ({ href: '#' + id, label: copy.nav[i] }));
+---
+<a class="skip-link" href="#conteudo">{copy.skip}</a>
+<header class="site-header" data-header>
+  <div class="nav-shell wrap">
+    <a class="brand" href="#inicio" aria-label={copy.home}><Logo /></a>
+    <nav aria-label={copy.navLabel} id="main-nav">
+      {items.map(({ href, label }) => <a href={href}>{label}</a>)}
+    </nav>
+    <LanguageSwitch locale={locale} />
+    <a class="nav-cta" data-metric="nav" href="#simulador">{copy.navCta} <Arrow diagonal /></a>
+    <details class="mobile-nav">
+      <summary class="menu-toggle" aria-label={copy.openMenu}
+        data-open-label={copy.openMenu} data-close-label={copy.closeMenu} aria-controls="mobile-links">
+        <i></i><i></i>
+      </summary>
+      <nav aria-label={copy.navLabel} id="mobile-links">
+        {items.map(({ href, label }) => <a href={href}>{label}<Arrow /></a>)}
+        <a data-metric="nav" href="#simulador">{copy.navCta} <Arrow diagonal /></a>
+      </nav>
+    </details>
+  </div>
+</header>

@@ -5,6 +5,8 @@ export default defineConfig({
   site: 'https://aliacode.com',
   output: 'static',
   trailingSlash: 'always',
+  // Keep executable modules external so Pages can forbid inline scripts.
+  vite: { build: { assetsInlineLimit: 0 } },
   integrations: [{
     name: 'localized-cloudflare-404',
     hooks: {

@@ -1,18 +1,18 @@
 ---
-import { content, type Locale } from '../content/site';
+import { content, routes, type Locale } from '../content/site';
+
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 ---
 <div class="language-switch" role="group" aria-label={content[locale].languageLabel}>
-  <a href="/" data-language-path="/" lang="pt-BR" hreflang="pt-BR" aria-label="Português (Brasil)" aria-current={locale === 'pt-BR' ? 'page' : undefined}>PT-BR</a>
-  <a href="/en/" data-language-path="/en/" lang="en" hreflang="en" aria-label="English" aria-current={locale === 'en' ? 'page' : undefined}>EN</a>
+  {Object.entries(routes).map(([lang, path]) => (
+    <a
+      href={path}
+      data-language-path={path}
+      lang={lang}
+      hreflang={lang}
+      aria-label={lang === 'en' ? 'English' : 'Português (Brasil)'}
+      aria-current={locale === lang ? 'page' : undefined}
+    >{lang === 'en' ? 'EN' : 'PT'}</a>
+  ))}
 </div>
-<script>
-  function syncLanguageLinks() {
-    document.querySelectorAll<HTMLAnchorElement>('[data-language-path]').forEach(link => {
-      link.href = `${link.dataset.languagePath}${location.hash}`;
-    });
-  }
-  syncLanguageLinks();
-  window.addEventListener('hashchange', syncLanguageLinks);
-</script>

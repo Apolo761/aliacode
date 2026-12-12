@@ -1,0 +1,152 @@
+---
+import { areaNames, areas, type Locale } from '../content/site';
+import { scenarios, workflowCopy } from '../content/workflows';
+import { bounds, defaults, duration, estimate, fields } from '../lib/estimator';
+import Arrow from './Arrow.astro';
+import AreaIcon from './AreaIcon.astro';
+import '../styles/workflow.css';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const names = areaNames[locale];
+const copy = workflowCopy[locale];
+const examples = scenarios[locale];
+const initial = examples.atendimento;
+const inputs = defaults.atendimento;
+const time = estimate(inputs)!;
+const payload = { examples, names, copy };
+---
+<section class="workflow" id="possibilidades" aria-labelledby="workflow-title">
+  <div class="wrap section">
+    <div class="section-intro">
+      <p class="eyebrow">{copy.eyebrow}</p>
+      <h2 id="workflow-title">{copy.heading[0]} <em>{copy.heading[1]}</em></h2>
+    </div>
+
+    <div data-static>
+      <p class="no-script">{copy.noScript}</p>
+      {areas.map(area => (
+        <article class="static-case" id={`caso-${area}`}>
+          <h3>{names[area]}</h3>
+          <p>{examples[area].description}</p>
+          {[examples[area].regular, examples[area].exception].map(flow => (
+            <div>
+              <h4>{flow.tag}</h4>
+              <ol><li>{flow.input}</li><li>{flow.action}</li><li>{flow.output}</li></ol>
+            </div>
+          ))}
+        </article>
+      ))}
+    </div>
+
+    <div class="live-workflow" data-interactive hidden>
+      <div class="scenario-buttons" role="group" aria-label={copy.choose}>
+        {areas.map((area, i) =>
+          <button type="button" data-scenario={area} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="scenario-stage">
+            <AreaIcon area={area} />{names[area]}
+          </button>
+        )}
+      </div>
+      <div id="scenario-stage" class="scenario-stage">
+        <div class="scenario-intro">
+          <div aria-live="polite" aria-atomic="true">
+            <h3 id="scenario-title">{initial.title}</h3>
+            <p id="scenario-description">{initial.description}</p>
+          </div>
+          <div class="scenario-actions">
+            <button class="branch" type="button" data-branch aria-controls="flow">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.2 5-3.2M14 9c1.5-1.8 3-3 5-3h2m-4-4 4 4-4 4" />
+              </svg>
+              <span>{copy.exception}</span>
+            </button>
+            <a class="text-link down" data-metric="nav" href="#simulador">{copy.estimateLink}<Arrow /></a>
+          </div>
+        </div>
+        <div class="scenario-flow">
+          <ol id="flow" aria-live="polite" aria-atomic="true">
+            {(['input', 'action', 'output'] as const).map((key, i) => (
+              <li>
+                <span class="flow-index" aria-hidden="true">0{i + 1}</span>
+                <div>
+                  <h4>{copy.steps[i]}</h4>
+                  <p id={`scenario-${key}`}>{initial.regular[key]}</p>
+                  {key === 'output' && <span id="scenario-tag">{initial.regular.tag}</span>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p class="demo-note">{copy.note}</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="simulador" tabindex="-1">
+      <div class="calculator" data-interactive hidden>
+        <div class="calculator-inputs">
+          <div class="area-picker eyebrow">
+            <span class="signal" aria-hidden="true"></span>
+            <select aria-label={copy.chooseArea} data-current-area>
+              {areas.map(area => <option value={area}>{names[area]}</option>)}
+            </select>
+            <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true">
+              <path d="m1 1.5 5 5 5-5" stroke="currentColor" stroke-width="1.5" fill="none" />
+            </svg>
+          </div>
+          <h3>{copy.calculator}</h3>
+          <p>{copy.hint}</p>
+          <div class="quick-estimate" aria-hidden="true">
+            <span>{copy.saved}</span>
+            <strong data-quick-estimate>{duration(time.saved, locale)}</strong>
+          </div>
+          {fields.map(field => {
+            const [min, max] = bounds[field];
+            const props = { min, max, step: 1, value: inputs[field] };
+            return (
+              <div class="parameter">
+                <label for={field} id={`label-${field}`}>{copy.fields[field]}</label>
+                <div class="number">
+                  <input id={field} type="number" inputmode="numeric" autocomplete="off" required {...props}
+                    data-estimate-volume={field === 'volume' ? '' : undefined} aria-describedby={`unit-${field}`} />
+                  <span id={`unit-${field}`}>{copy.units[field]}</span>
+                </div>
+                <input type="range" id={`range-${field}`} aria-labelledby={`label-${field}`}
+                  aria-describedby={`unit-${field}`} {...props} />
+                <small id={`error-${field}`} role="alert" hidden>{copy.invalid} {min}–{max}.</small>
+              </div>
+            );
+          })}
+          <button type="button" data-reset>{copy.reset}</button>
+        </div>
+        <div class="projection">
+          <div aria-live="polite" aria-atomic="true">
+            <h4>{copy.saved}</h4>
+            <strong id="time-saved">{duration(time.saved, locale)}</strong>
+            <div class="time-compare">
+              <div><span>{copy.before}</span> <span id="time-before">{duration(time.before, locale)}</span></div>
+              <div class="meter" aria-hidden="true"></div>
+              <div><span>{copy.after}</span> <span id="time-after">{duration(time.after, locale)}</span></div>
+              <div class="meter" aria-hidden="true"><span data-projected-bar></span></div>
+            </div>
+          </div>
+          <details class="formula">
+            <summary>{copy.formula}<span aria-hidden="true"></span></summary>
+            <p>{copy.limits}</p>
+          </details>
+          <div class="result-actions">
+            <button type="button" class="button button-light down" data-download>{copy.download}<Arrow /></button>
+            <button type="button" class="text-link" data-share>{copy.share}</button>
+          </div>
+          <p class="privacy">{copy.privacy} <a hidden data-consent-link href="#preferencias">{copy.consent}</a></p>
+          <p role="status" class="status" data-share-status></p>
+          <input type="text" readonly hidden data-fallback aria-label={copy.fallback} />
+        </div>
+      </div>
+      <div data-static>
+        <p class="no-script">{copy.noScript}</p>
+        <p>{copy.limits}</p>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="workflow-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
+</section>

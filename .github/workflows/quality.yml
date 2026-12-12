@@ -16,7 +16,10 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      PUBLIC_METRICS_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,9 +27,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run test:unit
       - run: npm run build
+      - run: npm run check
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --workers=2
         env:
           BASE_URL: ${{ inputs.base_url }}
       - uses: actions/upload-artifact@v4
@@ -40,7 +45,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: site-dist
-          path: dist/
+          path: |
+            dist/
+            functions/
+            migrations/
+            src/lib/metrics-schema.js
           retention-days: 14
   deploy:
     needs: validate

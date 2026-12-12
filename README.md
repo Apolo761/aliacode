@@ -1,26 +1,56 @@
 # AliaCode
 
-Landing page institucional em Astro, publicada na Cloudflare, com paleta em preto, branco e tons de cinza. Sem formulário, e-mail ou WhatsApp, conforme orientação da empresa.
+Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês](https://aliacode.com/en/). O projeto usa Astro com páginas estáticas e uma única função de métricas no Cloudflare Pages. O domínio canônico é `aliacode.com`. As rotas de erro também são localizadas.
 
-## Infraestrutura
+## Experiência
 
-- Node.js 22.12 ou superior.
-- Build: `npm ci && npm run build`. Saída estática em `dist/`.
-- Builds, preview e testes de navegador devem rodar em serviços cloud. Não iniciar servidor ou build no Mac.
-- GitHub Actions executa build, testes funcionais desktop/mobile e auditoria de acessibilidade, com screenshots nos artefatos.
-- Após os testes de um push em `main`, o Actions aciona um build na Cloudflare por um deploy hook específico deste projeto, armazenado como secret. O painel Pages confirma a conclusão da publicação.
-- Para testar uma publicação, executar `Cloud quality` com `base_url` preenchida.
-- Logo original em `public/logo-aliacode.png`, enquadrado sem alterar a arte.
-- Exemplos interativos são ilustrativos e não executam IA nem coletam dados.
+- A escolha entre Atendimento, Operação e Conhecimento muda a ilustração, o exemplo e as premissas do simulador. Um link como [conferência de notas](https://aliacode.com/?area=operacao#caso-operacao) também abre o exemplo correto sem JavaScript.
+- Cada área tem uma situação comum e uma exceção. Os exemplos são ilustrativos. Nenhuma solicitação é enviada a um modelo de IA ou a sistemas externos.
+- O simulador compara o tempo mensal antes e depois de uma redução hipotética. Cada área mantém seus próprios valores durante a página atual. O link compartilhado leva apenas ao exemplo. O PDF inclui os números escolhidos e é gerado no navegador.
+- A identidade é monocromática, com o arquivo original do logo preservado. As famílias Inter e Newsreader são servidas pelo site com suas licenças em `public/fonts/`. A escultura usa imagens responsivas e carrega a versão WebGL sob demanda.
+- A página não contém formulário comercial, e-mail ou WhatsApp. A razão social e o CNPJ estão no rodapé.
 
-## Conteúdo
+## Onde editar
 
-Português em `/`, inglês em `/en/`, com seletor de idioma que preserva a seção atual. Conteúdo em `src/content/site.ts`; página compartilhada em `src/components/Landing.astro`; estilos em `src/styles/global.css`. O rodapé contém a razão social e o CNPJ da empresa. Fonte Inter hospedada no próprio site, sob licença SIL Open Font License.
+| Conteúdo | Arquivos |
+| --- | --- |
+| Títulos, soluções, processo, FAQ e dados da empresa | [site.ts](src/content/site.ts) |
+| Exemplos, simulador e textos do PDF | [workflows.ts](src/content/workflows.ts) |
+| Composição e navegação | [Landing.astro](src/components/Landing.astro), [Header.astro](src/components/Header.astro), [experience.ts](src/lib/experience.ts) |
+| Aparência e comportamento responsivo | [global.css](src/styles/global.css), [workflow.css](src/styles/workflow.css) |
+| Cálculo e limites | [estimator.ts](src/lib/estimator.ts) |
+| PDF, arte e carregamento sob demanda | [brief.ts](src/lib/brief.ts), [sculpture.ts](src/lib/sculpture.ts), [silver.ts](src/lib/silver.ts) |
+| Metadados e políticas de resposta | [Layout.astro](src/layouts/Layout.astro), [_headers](public/_headers), [_routes.json](public/_routes.json) |
 
-## Domínio
+## Validação na nuvem
 
-- Produção: https://aliacode.com
-- `www.aliacode.com` também atende a página; a URL canônica é `https://aliacode.com/`.
-- Cloudflare Pages: projeto `aliacode`, conectado a este repositório.
-- Registro na Hostinger; DNS na Cloudflare (`amanda.ns.cloudflare.com` e `kyle.ns.cloudflare.com`).
-- E-mail continua na Hostinger. MX, SPF, DMARC, DKIM, autoconfig e autodiscover foram preservados; CNAMEs de e-mail estão sem proxy.
+Execute os comandos na VPS ou no CI, com Node.js 22.12 ou superior e a versão do npm compatível com o lockfile. Não hospede o site, serviços de desenvolvimento ou builds no Mac.
+
+```sh
+export ASTRO_TELEMETRY_DISABLED=1 PUBLIC_METRICS_ENABLED=true
+npm ci
+npm run test:unit
+npm run build
+npm run check
+npx playwright install --with-deps chromium
+npm run test:e2e -- --workers=2
+```
+
+Sem `BASE_URL`, o Playwright inicia e encerra o preview estático. Ele cobre desktop e celular. Use a URL de um preview Pages para também validar as páginas de erro reais, os cabeçalhos e o roteamento. O teste de consentimento intercepta as gravações. Para verificar a função e o D1 juntos, siga o [roteiro de métricas](docs/metricas.md) em preview.
+
+```sh
+export BASE_URL="https://<id-do-preview>.aliacode.pages.dev"
+npx playwright install --with-deps firefox webkit
+CROSS_BROWSER=true npm run test:e2e -- --workers=1
+SAMPLES=3 npm run --silent measure > medidas.json
+```
+
+O laboratório mede carregamentos com cache frio, deslocamento visual, bytes e interação. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o preview estático da VPS, confira as duas imagens e compile novamente.
+
+## Publicação e reversão
+
+O workflow [Cloud quality](.github/workflows/quality.yml) testa as branches `codex/**`, a `main` e pull requests. Quando um push em `main` passa na validação, o workflow chama o hook de publicação do projeto Pages. O segredo fica no GitHub. Confira o SHA do deploy ativo e repita os fluxos no domínio público. O workflow também aceita uma URL em `base_url` para uma execução manual sem publicação.
+
+O build da Cloudflare usa `npm run build` e publica `dist/`. O Pages inclui a função em `functions/api/metrics.js`. Configure `METRICS_DB` em bancos D1 distintos para preview e produção. A variável `PUBLIC_METRICS_ENABLED=true` disponibiliza a opção no rodapé. A medição só começa após a pessoa aceitar. Os eventos, limites, consulta de 28 dias e desativação estão no [guia de métricas](docs/metricas.md).
+
+Para reverter uma publicação problemática, restaure o último deploy de produção validado no Pages. Confira as duas páginas e os erros 404, preserve os bancos e corrija a origem do problema antes do próximo push em `main`.
