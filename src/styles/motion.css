@@ -60,20 +60,14 @@
       height: 64px;
     }
   }
-  .studio-art, .illustration { --running: paused; }
-  .studio-art.in-frame, .illustration.in-frame { --running: running; }
+  .studio-art { --running: paused; }
+  .studio-art.in-frame { --running: running; }
   .studio-art g:has(> .top) { animation: hover-plate 6s ease-in-out infinite var(--running); }
   .studio-art use[href="#trace"]:last-child { animation: transfer 2.2s linear infinite var(--running); }
-  .illustration .spectrum {
-    transform-origin: 360px 250px;
-    animation: amplitude 3s ease-in-out infinite var(--running);
-  }
+  /* Keep static vector artwork out of the canvas repaint on visible scenes. */
+  :is(.studio-art, .illustration, .signature) .code-art.in-frame { will-change: transform; }
   .signature svg { transition: opacity .55s ease-out; }
   .signature:has(.painted) svg { opacity: .16; }
   @keyframes transfer { to { stroke-dashoffset: -136; } }
   @keyframes hover-plate { 50% { translate: 0 -15px; } }
-  @keyframes amplitude {
-    12%, 48%, 80% { scale: 1 .83; }
-    27%, 67% { scale: 1 1.12; }
-  }
 }

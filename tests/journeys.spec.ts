@@ -124,6 +124,46 @@ test('the code transition moves between the logos and manifesto and rests offscr
   await expect(transition).not.toHaveClass(/\bin-frame\b/);
 });
 
+test('the map marker moves continuously at 120 Hz during a change in scroll direction', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Keep the browser's scheduling, but make timestamps independent of CI speed.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    let previous = -1, time = 0;
+    window.requestAnimationFrame = callback => request(stamp => {
+      if (stamp !== previous) time += 1000 / 120;
+      previous = stamp;
+      callback(time);
+    });
+  });
+  await page.goto('/');
+  await page.locator('#aplicacoes article').last().locator('.illustration').evaluate(el =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const distances = await page.locator('canvas.map.in-frame.painted').evaluate(async (canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!;
+    const arc = ctx.arc;
+    const positions: number[] = [];
+    // The marker and both of its halos share the same x coordinate.
+    let x = 0;
+    ctx.arc = (...args) => {
+      x = args[0];
+      arc.apply(ctx, args);
+    };
+    try {
+      for (let i = 0; i < 14; i++) {
+        if (i === 4 || i === 9) scrollBy({ top: i === 4 ? 55 : -55, behavior: 'instant' });
+        await new Promise<number>(resolve => requestAnimationFrame(resolve));
+        positions.push(x);
+      }
+    } finally {
+      ctx.arc = arc;
+    }
+    return positions.slice(1).map((value, i) => value - positions[i]);
+  });
+  expect(Math.min(...distances)).toBeGreaterThan(0);
+  expect(Math.max(...distances)).toBeLessThan(Math.min(...distances) * 1.1);
+});
+
 test('scroll reveals the studio, solutions and process illustrations only once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');

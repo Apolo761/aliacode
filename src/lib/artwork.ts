@@ -1,9 +1,11 @@
 // Decorative continuations of the portrait's type, all drawn in local coordinates.
 const glyphs = '·-+=xX0S8%#@';
+const steps = 6;
+const lastTile = (glyphs.length - 1) * steps;
 const { sin, cos, abs, max, min, PI } = Math;
 const turn = 2 * PI;
 const clamp = (value: number) => min(1, max(0, value));
-export type Draw = (seconds: number, x: number, y: number, pointer: number) => void;
+export type Draw = (delta: number, x: number, y: number, pointer: number) => void;
 
 export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw {
   const { canvas } = ctx;
@@ -12,6 +14,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
   const atlas = document.createElement('canvas').getContext('2d')!;
   const field = name === 'dissolve' ? document.createElement('canvas').getContext('2d') : null;
   let tones: ImageData;
+  let seconds = 0, progress: number | undefined;
   let width = 0, height = 0, ratio = 0, cell = 0, font = 0;
   let mx = 0, my = 0, force = 0;
   let light: Uint8ClampedArray | undefined;
@@ -23,7 +26,23 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
   const samples = Array.from(host.querySelector('#spectrum')?.getAttribute('d')?.matchAll(/v(\d+)/g) ?? [],
     match => Number(match[1]) / 2);
 
-  // Rasterise each character once per size. Animated frames only copy small tiles.
+  // Bake the in-between shades into the atlas so a changing glyph still costs
+  // just one copy per frame. Keep the ends of each transition sharp.
+  function paintRow(color: string, y: number) {
+    atlas.fillStyle = color;
+    for (let i = 0; i <= lastTile; i++) {
+      const index = Math.floor(i / steps);
+      const mix = clamp((i % steps - 1) / (steps - 2));
+      const x = (i + .5) * cell;
+      atlas.globalAlpha = 1 - mix;
+      atlas.fillText(glyphs[index], x, y);
+      if (mix) {
+        atlas.globalAlpha = mix;
+        atlas.fillText(glyphs[index + 1], x, y);
+      }
+    }
+  }
+
   function prepare(w: number, h: number, scale: number) {
     width = w;
     height = h;
@@ -33,18 +52,15 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     ctx.scale(ratio, ratio);
     font = dark ? min(10, max(6, w / 22)) : min(closing ? 16 : 14, max(10, w / 57));
     cell = Math.ceil(font * ratio * 1.4);
-    atlas.canvas.width = cell * glyphs.length;
+    atlas.canvas.width = cell * (lastTile + 1);
     atlas.canvas.height = field ? cell * 2 : cell;
-    atlas.fillStyle = dark ? '#141412' : '#fff';
+    atlas.globalCompositeOperation = 'lighter';
     atlas.font = font * ratio + 'px ui-monospace, monospace';
     atlas.textAlign = 'center';
     atlas.textBaseline = 'middle';
-    for (let i = 0; i < glyphs.length; i++)
-      atlas.fillText(glyphs[i], (i + .5) * cell, cell * .5);
+    paintRow(dark ? '#141412' : '#fff', cell * .5);
     if (field) {
-      atlas.fillStyle = '#050505';
-      for (let i = 0; i < glyphs.length; i++)
-        atlas.fillText(glyphs[i], (i + .5) * cell, cell * 1.5);
+      paintRow('#050505', cell * 1.5);
       field.canvas.width = min(480, Math.ceil(width / 3));
       field.canvas.height = Math.ceil(height / 3);
       tones = field.createImageData(field.canvas.width, field.canvas.height);
@@ -62,7 +78,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     }
     const size = cell / ratio;
     ctx.globalAlpha = clamp(opacity);
-    ctx.drawImage(atlas.canvas, Math.floor(clamp(weight) * (glyphs.length - 1)) * cell, inverse ? cell : 0, cell, cell,
+    ctx.drawImage(atlas.canvas, Math.round(clamp(weight) * lastTile) * cell, inverse ? cell : 0, cell, cell,
       x - size / 2, y - size / 2, size, size);
   }
 
@@ -91,9 +107,13 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
       for (let j = 0; j < rows; j++) {
         const v = (j+.5) / rows;
         const d = v - boundary;
-        const eddy = .017 * sin(11*v + span*x*7 - phase) + .012 * sin(32*v - 16*span*x + phase);
-        const p = clamp(.5 + (d + eddy) / (2 * soft));
-        const gray = p * p * (3 - 2*p);
+        // Outside the maximum reach of the two ripples the paper is solid.
+        let gray = d > 0 ? 1 : 0;
+        if (abs(d) < soft + .029) {
+          const eddy = .017 * sin(11*v + span*x*7 - phase) + .012 * sin(32*v - 16*span*x + phase);
+          const p = clamp(.5 + (d + eddy) / (2 * soft));
+          gray = p * p * (3 - 2*p);
+        }
         const k = 4 * (j*cols + i);
         data[k] = data[k+1] = 5 + 228 * gray;
         data[k+2] = 5 + 226 * gray;
@@ -134,13 +154,15 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     const cols = min(190, Math.ceil(width / (font * .75)));
     const rows = min(18, Math.round(height / 19));
     const phase = t * .82;
+    // The closing SVG keeps its desktop width on phones. Skip the clipped ends.
+    const crop = max(0, Math.floor((width - innerWidth) * .5 * cols / width) - 2);
     for (let j = 0; j < rows; j++) {
       const z = j / (rows - 1);
       const offset = t * (1.35 + z) + j * .47;
       const drift = offset % 1;
       const alpha = .2 + .8 * sin(PI * z);
       ctx.beginPath();
-      for (let i = -1; i <= cols; i++) {
+      for (let i = crop - 1; i <= cols - crop; i++) {
         const u = (i + drift) / cols;
         const x = width * u;
         const a = u * 6.5 - phase;
@@ -164,6 +186,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
   // the closest part of the tube, shaded along its curved cross-section.
   const depth = new Float32Array(dark ? 64 * 64 : 0);
   const shade = new Float32Array(depth.length);
+  const coverage = new Float32Array(depth.length);
   function knot(t: number) {
     const size = min(width, height) / 7.7;
     const step = font * .77;
@@ -191,6 +214,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
           const distance = cz + face * .58;
           if (distance > depth[index]) {
             depth[index] = distance;
+            coverage[index] = clamp(r * radius);
             shade[index] = .32 + .48 * face + .21 * dx + .28 * dy + .12 * cos(u * 4 - 2 * t);
           }
         }
@@ -199,7 +223,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     for (let i = 0; i < n*n; i++) {
       if (depth[i] === -10) continue;
       letter(width/2 + (i % n - n/2) * step, height/2 + (Math.floor(i/n) - n/2) * step,
-        shade[i], .73 + .12 * depth[i] + .12 * shade[i]);
+        shade[i], coverage[i] * (.73 + .12 * depth[i] + .12 * shade[i]));
     }
   }
 
@@ -224,20 +248,34 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     ctx.fillStyle = '#fff';
     ctx.globalAlpha = .72;
     ctx.fillRect(x, height * .155, 1, height * .69);
+    // Extend the static SVG bars and draw their letters in the same pass.
+    // This avoids asking WebKit to keep scaling a group within a patterned SVG.
+    ctx.beginPath();
     samples.forEach((sample, i) => {
+      const col = 1 + (width - 2) * (56 + 8*i) / 720;
+      const beat = .5 + .5 * sin(t * 5 - i * .09) * cos(t * 1.7);
+      const base = sample * (height - 2) / 500;
+      const amp = base * (1 + beat * .2);
+      ctx.moveTo(col, height / 2 - amp);
+      ctx.lineTo(col, height / 2 - base);
+      ctx.moveTo(col, height / 2 + base);
+      ctx.lineTo(col, height / 2 + amp);
       if (width < 500 && i % 2) return;
-      const amp = sample * height / 500;
       const d = abs(cursor - i / (samples.length-1));
       if (d > .24) return;
       const intensity = 1 - d / .24;
-      const col = width * (56 + 8*i) / 720;
       const end = min(height * .32, amp + font * (1 + 3 * intensity));
       for (let j = amp + font * .7; j < end; j += font) {
         const weight = .5 + .5 * sin(i * 38 + j + t * 2);
-        letter(col, height / 2 - j, weight, intensity);
-        letter(col, height / 2 + j, 1-weight, intensity);
+        const alpha = intensity * clamp((end - j) / font);
+        letter(col, height / 2 - j, weight, alpha);
+        letter(col, height / 2 + j, 1-weight, alpha);
       }
     });
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#f4f4f4';
+    ctx.lineWidth = (width - 2) * 3 / 720;
+    ctx.stroke();
   }
 
   function inspection(t: number) {
@@ -285,8 +323,11 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     for (let j = 0; j < 25; j++) {
       const fraction = p - j * .009;
       if (fraction < 0) break;
-      const point = points[Math.round(500 * fraction)];
-      const x = point.x * width / 720, y = point.y * height / 500;
+      const position = (points.length - 1) * fraction;
+      const index = Math.floor(position);
+      const a = points[index], b = points[index + 1];
+      const x = (a.x + (b.x - a.x) * (position - index)) * width / 720;
+      const y = (a.y + (b.y - a.y) * (position - index)) * height / 500;
       if (j === 0) {
         for (const radius of [19, 11, 5]) {
           ctx.globalAlpha = radius === 5 ? 1 : .19;
@@ -322,9 +363,14 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     }
   }
 
+  // Only pointer input and the paper boundary need viewport coordinates.
+  let bounds: DOMRectReadOnly | undefined;
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(([entry]) => { bounds = entry.contentRect; }).observe(canvas);
+  }
   const render = ({dissolve, knot, stack, audio, inspection, map, print:fingerprint, tide:fabric})[name]!;
-  return (seconds, x, y, intensity) => {
-    const rect = canvas.getBoundingClientRect();
+  return (delta, x, y, intensity) => {
+    const rect = field || intensity || !bounds ? canvas.getBoundingClientRect() : bounds;
     const w = Math.round(rect.width), h = Math.round(rect.height);
     if (!w || !h) return;
     const scale = min(devicePixelRatio, 2, Math.sqrt(1_500_000 / (w*h)));
@@ -332,9 +378,16 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     mx = x - rect.left;
     my = y - rect.top;
     force = intensity;
-    ctx.clearRect(0, 0, w, h);
-    const progress = (innerHeight - rect.top) / (innerHeight + h);
-    render(seconds + progress * 2.4, progress);
+    seconds += delta;
+    // Only the paper edge follows scroll. A swipe must never scrub or reverse
+    // the local clocks of the illustrations. The field covers the full canvas.
+    if (field) {
+      const target = clamp((innerHeight - rect.top) / (innerHeight + h));
+      progress = progress === undefined ? target : progress + (target - progress) * (1 - Math.exp(-delta * 12));
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+    render(seconds, progress ?? 0);
     if (!canvas.classList.contains('painted')) canvas.classList.add('painted');
   };
 }

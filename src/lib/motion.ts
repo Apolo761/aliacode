@@ -14,16 +14,16 @@ function mount() {
   const drawings = new Map<Element, Draw>();
   const playing = new Set<Draw>();
   const pointer = { x: 0, y: 0, at: -Infinity };
-  let frame = 0, last = 0, time = 0;
+  let frame = 0, last = 0;
 
   // The SVGs run on CSS time. Only the visible code illustrations need a clock.
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
-    if (now - last < 39) return;
-    time += Math.min(80, now - last) / 1000;
+    // Draw on every refresh, but don't jump ahead after a stalled frame.
+    const delta = last ? Math.min(1 / 30, (now - last) / 1000) : 0;
     last = now;
     const intensity = Math.max(0, 1 - (now - pointer.at) / 1050);
-    for (const draw of playing) draw(time, pointer.x, pointer.y, intensity);
+    for (const draw of playing) draw(delta, pointer.x, pointer.y, intensity);
   }
 
   function update(element: Element) {
@@ -37,6 +37,7 @@ function mount() {
       cancelAnimationFrame(frame);
       frame = 0;
     } else if (playing.size && !frame) {
+      last = 0;
       frame = requestAnimationFrame(tick);
     }
   }
@@ -48,7 +49,7 @@ function mount() {
       update(target);
     }
   });
-  document.querySelectorAll('.capabilities article, #engenharia ol, .workflow article, .studio-art, .illustration')
+  document.querySelectorAll('.capabilities article, #engenharia ol, .workflow article, .studio-art')
     .forEach(element => viewport.observe(element));
 
   function add(selector: string, name: string) {
