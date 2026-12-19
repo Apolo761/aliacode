@@ -148,8 +148,8 @@ async function measure(browser, path, viewport) {
     if (!Number.isFinite(result.heroResponseMs)) errors.push('hero/missing-timing');
     const sections = await page.locator('main > section').evaluateAll(items => items.map(item => item.id));
     const expected = [
-      'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
-      'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+      'inicio', 'integracoes', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+      'processo', 'governanca', 'perguntas', 'encerramento',
     ];
     if (sections.join() !== expected.join()) errors.push('sections/order');
     if (await page.locator('img').count() !== 1) errors.push('unexpected/images');

@@ -157,8 +157,8 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   for (const [, , id] of icons) assert.ok(sprite.includes('<symbol id="' + id + '"'));
   assert.ok(headers.includes('/integrations/marks-*\n  Cache-Control: public, max-age=31536000, immutable'));
   assert.deepEqual([...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(match => match[1]), [
-    'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
-    'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+    'inicio', 'integracoes', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+    'processo', 'governanca', 'perguntas', 'encerramento',
   ]);
   assert.match(section(html, 'estudio'), /class="studio-art\b/);
   assert.equal(section(html, 'engenharia').match(/<li\b/g)?.length, 5);

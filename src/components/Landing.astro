@@ -29,6 +29,20 @@ const [governance, question, limit, ...rules] = c.governance;
   <main id="conteudo" tabindex="-1">
     <Hero locale={locale}/>
 
+    <section class="integrations wrap" id="integracoes" aria-labelledby="tools-title">
+      <h2 id="tools-title" data-motion>{c.integrations}</h2>
+      <ul>
+        {integrations.map(([slug,name]) =>
+          <li class={slug} data-motion>
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={spriteUrl + '#' + slug}/>
+            </svg>
+            {name}
+          </li>
+        )}
+      </ul>
+    </section>
+
     <section class="manifesto chapter" id="manifesto" aria-labelledby="manifesto-title">
       <div class="wrap" data-motion>
         <p class="folio">AliaCode &nbsp; / &nbsp; Manifesto</p>
@@ -74,20 +88,6 @@ const [governance, question, limit, ...rules] = c.governance;
         </div>
         <Workflow locale={locale}/>
       </div>
-    </section>
-
-    <section class="integrations wrap" id="integracoes" aria-labelledby="tools-title">
-      <h2 id="tools-title" data-motion>{c.integrations}</h2>
-      <ul>
-        {integrations.map(([slug,name]) =>
-          <li class={slug} data-motion>
-            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-              <use href={spriteUrl + '#' + slug}/>
-            </svg>
-            {name}
-          </li>
-        )}
-      </ul>
     </section>
 
     <section class="chapter" id="governanca" aria-labelledby="governance-title">

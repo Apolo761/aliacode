@@ -6,8 +6,8 @@ async function checkSections(page: Page) {
   await expect(page.locator('.workflow a, .capabilities a, .console-frame, #sistema')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/free trial|teste gr[áa]tis|assine agora|per month per user/i);
   expect(await page.locator('main > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
-    'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
-    'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+    'inicio', 'integracoes', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+    'processo', 'governanca', 'perguntas', 'encerramento',
   ]);
   const readingOrder = page.locator('main h1, main h2, .studio-art svg, .capabilities, #aplicacoes article, .workflow, #encerramento .signature svg');
   for (const block of await readingOrder.all()) {
