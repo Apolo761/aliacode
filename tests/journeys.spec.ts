@@ -77,15 +77,33 @@ test('the code transition moves between the logos and manifesto and rests offscr
     const row = (y: number) => ctx.getImageData(0, y, canvas.width, 1).data;
     const solid = (y: number, rgba: number[]) => row(y).every((channel, i) => channel === rgba[i % 4]);
     const middle = row(Math.floor(canvas.height / 2)).filter((_, i) => i % 4 === 0);
+    // Require intermediate tones across the width, even behind the glyphs.
+    // A hard split also has the right endpoints and high contrast.
+    const sample = document.createElement('canvas').getContext('2d')!;
+    sample.canvas.width = 48;
+    sample.canvas.height = 40;
+    sample.drawImage(canvas, 0, 0, 48, 40);
+    const pixels = sample.getImageData(0, 0, 48, 40).data;
+    let blendedColumns = 0;
+    for (let x = 0; x < 48; x++) {
+      let midtones = 0;
+      for (let y = 0; y < 40; y++) {
+        const light = pixels[4 * (y * 48 + x)];
+        if (light > 42 && light < 196) midtones++;
+      }
+      if (midtones >= 4) blendedColumns++;
+    }
     return {
       black: solid(0, [5, 5, 5, 255]),
       white: solid(canvas.height - 1, [233, 233, 231, 255]),
       contrast: Math.max(...middle) - Math.min(...middle),
+      blendedColumns,
     };
   });
   expect(colors.black).toBe(true);
   expect(colors.white).toBe(true);
   expect(colors.contrast).toBeGreaterThan(16);
+  expect(colors.blendedColumns).toBeGreaterThanOrEqual(43);
 
   // Compare tiny copies inside the browser, without exporting full frames.
   const sample = await transition.evaluateHandle((canvas: HTMLCanvasElement) => {

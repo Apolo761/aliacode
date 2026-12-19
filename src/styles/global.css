@@ -314,7 +314,17 @@ svg, img { display: block; }
   letter-spacing:.094em;
   text-transform:uppercase;
 }
-.manifesto { background:#e9e9e7; color:#101010; }
+.manifesto { position:relative; background:#e9e9e7; border-top:0; color:#101010; }
+/* Keep the two backgrounds blended before the canvas paints and without motion. */
+.manifesto::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space);
+  translate: 0 -50%;
+  background: linear-gradient(var(--ink), #282828 25%, #c6c6c4 75%, #e9e9e7);
+  pointer-events: none;
+}
 .manifesto .wrap { display:grid; grid-template-columns: 1fr 3fr; align-items:start; }
 .manifesto .folio { margin-top: .54em; }
 .manifesto h2 {
@@ -332,6 +342,7 @@ svg, img { display: block; }
 .safeguards li p { max-width:55ch; margin-top:10px; color:var(--muted); font-size:clamp(16px,1.26vw,18px); text-wrap:pretty; }
 .safeguards .folio { color:#888; }
 @media (max-width:800px) {
+  .manifesto::before { translate: 0 -68%; }
   .safeguards, .manifesto .wrap {display:block;}
   .manifesto h2 { margin-top:32px; font-size:clamp(36px,8.3vw,60px); }
 }

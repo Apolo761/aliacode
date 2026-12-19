@@ -61,8 +61,8 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     paintRow(dark ? '#141412' : '#fff', cell * .5);
     if (field) {
       paintRow('#050505', cell * 1.5);
-      field.canvas.width = min(480, Math.ceil(width / 3));
-      field.canvas.height = Math.ceil(height / 3);
+      field.canvas.width = min(360, Math.ceil(width / 4));
+      field.canvas.height = Math.ceil(height / 4);
       tones = field.createImageData(field.canvas.width, field.canvas.height);
     }
   }
@@ -100,20 +100,22 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
       return level + bend + .126 * sin(drift + phase * .77) + .046 * cos(2.22*u - phase)
         + .017 * sin(4.1*drift + phase) + .008 * cos(8*u + phase * 1.4);
     };
+    // Broaden the blend while keeping both ends flush with their sections.
+    const softness = (x: number, boundary: number) =>
+      min(.25 + .04 * sin(x * span * 3.2 - phase * 1.25), min(boundary, 1 - boundary) - .05);
+    const tone = (x: number, y: number, d: number, soft: number) => {
+      if (abs(d) >= soft + .029) return d > 0 ? 1 : 0;
+      const eddy = .017 * sin(11*y + span*x*7 - phase) + .012 * sin(32*y - 16*span*x + phase);
+      return clamp(.5 + (d + eddy) / (2 * soft));
+    };
     for (let i = 0; i < cols; i++) {
       const x = (i+.5) / cols;
       const boundary = edge(x);
-      const soft = .176 + .053 * sin(x * span * 3.2 - phase * 1.25);
+      const soft = softness(x, boundary);
       for (let j = 0; j < rows; j++) {
         const v = (j+.5) / rows;
-        const d = v - boundary;
-        // Outside the maximum reach of the two ripples the paper is solid.
-        let gray = d > 0 ? 1 : 0;
-        if (abs(d) < soft + .029) {
-          const eddy = .017 * sin(11*v + span*x*7 - phase) + .012 * sin(32*v - 16*span*x + phase);
-          const p = clamp(.5 + (d + eddy) / (2 * soft));
-          gray = p * p * (3 - 2*p);
-        }
+        const p = tone(x, v, v - boundary, soft);
+        const gray = p * p * (3 - 2*p);
         const k = 4 * (j*cols + i);
         data[k] = data[k+1] = 5 + 228 * gray;
         data[k+2] = 5 + 226 * gray;
@@ -126,7 +128,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
 
     // Flow along the contour. Keep each fleck's offset stable as it travels.
     const dx = font * .73, dy = font * .9;
-    const n = Math.ceil(.36 * height / dy);
+    const n = Math.ceil(.4 * height / dy);
     for (let j = -n; j <= n; j++) {
       const offset = t * (.61 + .4 * sin(j * .73)) + (j+n) * .41;
       for (let i = -1; i <= width / dx; i++) {
@@ -135,15 +137,18 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
         const x = (i + offset % 1 + seed * .19) * dx;
         const u = x / width;
         const d = (j + .31 * cos(id) + .65 * sin(span*u*3 + j*.52 - phase)) * dy / height;
-        const y = edge(u) + d;
+        const boundary = edge(u);
+        const y = boundary + d;
         const fade = clamp((min(y, 1-y) - .09) * 11);
         if (!fade) continue;
-        const scatter = .5 + .5 * sin(id * 1.6);
-        const feather = .29 + .075 * sin(span*u*2.75 + j*.3 - phase);
-        const ink = d + seed * .064 + .023 * sin(7*span*u + j - phase);
-        const alpha = clamp(.97 - abs(d)/feather - .48 * scatter);
-        const strength = clamp(.85 - abs(d)*2.45 + seed*.29 + .18*sin(id+t));
-        letter(x, y * height, strength, fade * alpha * clamp(abs(ink)*38), ink > 0);
+        // Stagger the ink change so pale and dark glyphs coexist on the
+        // same crest. Fade each one through zero as it swaps atlas rows.
+        const light = tone(u, y, d, softness(u, boundary)) - .5;
+        const ink = light + seed * .33;
+        const feather = clamp(1.45 - abs(d) * 4);
+        const alpha = clamp(.76 - abs(light)*1.13 + .28*cos(id*4.2) + .18*sin(id+t));
+        const strength = .72 - abs(light)*.84 + seed*.32 + .2*sin(id+t);
+        letter(x, y * height, strength, fade * feather * alpha * clamp(abs(ink)*12), ink > 0);
       }
     }
   }
