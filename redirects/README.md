@@ -2,7 +2,7 @@
 
 O Worker de ativos estáticos `aliacode-www-redirect` atende somente `www.aliacode.com/*`. Não há script de aplicação, domínio personalizado, endereço workers.dev ou URL de preview. O projeto Pages continua servindo a origem. Não copie este `_redirects` para a pasta pública do site, pois isso redirecionaria o próprio domínio de destino.
 
-A regra permanente conserva o caminho e os parâmetros. O destino começa sempre por `https://aliacode.com/`, inclusive quando o caminho contém duas barras. A primeira regra reescreve `/api/*` internamente para um arquivo que não existe. O resultado é 404, sem redirecionar nem reenviar dados do visitante. Formulários e integrações devem fazer POST direto em `https://aliacode.com/api/projetos`.
+A regra permanente conserva o caminho e os parâmetros. O destino começa sempre por `https://aliacode.com/`, inclusive quando o caminho contém duas barras. As duas rotas de API têm regras exatas que reescrevem as chamadas para um arquivo ausente e retornam 404, sem redirecionar nem reenviar dados do visitante. A regra genérica de `/api/*` sozinha não obteve a mesma prioridade em produção e no emulador. Ao adicionar um endpoint, inclua a exceção exata antes dos curingas e teste os dois ambientes. Formulários e integrações devem fazer POST direto em `https://aliacode.com/api/projetos`.
 
 ## Verificação
 

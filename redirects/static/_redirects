@@ -1,2 +1,4 @@
+/api/projetos /form-on-root-only 200
+/api/metrics /form-on-root-only 200
 /api/* /form-on-root-only 200
 /* https://aliacode.com/:splat 301
