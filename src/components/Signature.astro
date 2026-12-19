@@ -1,0 +1,29 @@
+---
+const threads = Array.from({length:44}, (_,i)=>i);
+---
+<div class="signature" data-motion aria-hidden="true">
+  <svg viewBox="0 0 1440 420" fill="none" stroke="currentColor">
+    <defs>
+      <linearGradient id="dawn">
+        <stop stop-color="#555"/><stop offset=".44" stop-color="#fff"/>
+        <stop offset=".86" stop-color="#aaa"/><stop offset="1" stop-color="#444"/>
+      </linearGradient>
+      <path id="arc" d="M-90 67C215 310 412 385 656 205S1138 -40 1540 256" />
+    </defs>
+    <g stroke="url(#dawn)" stroke-width=".84">
+      {threads.map(i => <use href="#arc" transform={`translate(0 ${i*2}) rotate(${(i-18)*.5} 720 185)`}/>)}
+    </g>
+    <g stroke-width="2" stroke-dasharray="1 11">
+      <use href="#arc" transform="translate(0 -16)"/>
+      <use href="#arc" transform="translate(0 110) rotate(12 720 185)"/>
+    </g>
+  </svg>
+</div>
+<style>
+  .signature { width:max(100%,840px); margin-inline:50%; translate:-50% 0; }
+  svg { width:100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .is-visible svg { animation: weave 1.9s var(--ease) backwards; }
+    @keyframes weave { from { opacity:0; transform:translateY(10%) scaleY(.24); } }
+  }
+</style>

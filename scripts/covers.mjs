@@ -21,7 +21,7 @@ try {
       .nav-shell { display:flex; justify-content:center; min-height:48px; }
       .brand .wordmark { width:160px; }
       .hero { --rise:384px; --pane:930px; height:630px; min-height:0; padding-bottom:0; }
-      .hero .pitch h1 { font-size:74px; }
+      #inicio .pitch h1 { font-size:70px; }
     `});
     await page.evaluate(async () => {
       await document.querySelector('.hero .atmosphere img').decode();

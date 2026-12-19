@@ -1,0 +1,61 @@
+---
+import Logo from './Logo.astro';
+const pins = Array.from({length:17}, (_,i) => 120+i*25);
+---
+<div class="studio-art" data-motion aria-hidden="true">
+  <svg viewBox="0 0 640 548" fill="none">
+    <defs>
+      <pattern id="lattice" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path d="M0 24V0H24" stroke="#656565" stroke-width=".8"/>
+      </pattern>
+      <linearGradient id="alloy" x2=".86" y2="1">
+        <stop stop-color="#404040"/><stop offset=".52" stop-color="#0c0c0c"/><stop offset="1" stop-color="#282828"/>
+      </linearGradient>
+      <g id="slab">
+        <path d="M52 0 320 -131 588 0V9L320 142 52 9Z" fill="#111" stroke="#a1a1a1"/>
+        <path d="M52 0 320 -132 588 0 320 132Z" stroke="#d1d1d1" fill="url(#alloy)"/>
+        <path d="M320 132v10" stroke="#ddd"/>
+      </g>
+      <path id="trace" d="M95 -6h100l34 34h66l33 -33h175m-300 53h68l50 -50h99l42 -42h88m-424 15h53l13 13h69l37 -37h76m-22 95h70l25 -25h44"/>
+    </defs>
+    <g stroke="#505050" stroke-dasharray="3 5">
+      <path d="M52 94V412M588 94V412M320 6V542M4 181 372 0M268 548 636 366M4 366 371 548M269 0 636 181"/>
+    </g>
+    <g transform="translate(0 387)">
+      <g class="base">
+        <use href="#slab"/>
+        <path d="M0 0H380V380H0Z" fill="url(#lattice)" transform="matrix(.705 .347 -.705 .347 320 -132)"/>
+        {pins.map(x => <path d={`M${x} -11v22`} stroke="#cacaca"/>)}
+        <path d="M107 -1h426" stroke="#eee"/>
+      </g>
+    </g>
+    <g transform="translate(0 270)">
+      <use href="#slab"/>
+      <g transform="matrix(.49 .242 -.7 .345 166 -76)">
+        <use href="#trace" stroke="#adadad" stroke-width="1.5"/>
+        <use href="#trace" stroke="white" stroke-width="4" stroke-dasharray="8 60"/>
+      </g>
+      <path d="M52 0 320 132 588 0" stroke="white" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(0 153)">
+      <g class="top">
+        <use href="#slab"/>
+        <g transform="matrix(.41 -.202 .48 .237 199 44)" color="#fafafa">
+          <Logo plate/>
+        </g>
+      </g>
+    </g>
+    <path d="M24 129v13m-6.5 -6.5h13M610 405v13m-6.5 -6.5h13M24 405v13m-6.5 -6.5h13M610 129v13m-6.5 -6.5h13" stroke="#888"/>
+  </svg>
+</div>
+<style>
+  .studio-art { background: radial-gradient(ellipse closest-side,#131313,transparent); }
+  .studio-art > svg { width: 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .studio-art.is-visible { animation: focus-in .9s var(--ease) backwards; }
+    .is-visible .top { animation: separate 1.5s var(--ease) backwards; }
+    .is-visible .base { animation: separate 1.5s var(--ease) backwards; --offset:-99px; }
+    @keyframes focus-in { from { opacity: .15; } }
+    @keyframes separate { from { transform: translateY(var(--offset,99px)); } }
+  }
+</style>

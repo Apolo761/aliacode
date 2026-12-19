@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 500" width="720" height="500">
+  <defs>
+    <pattern id="blocks" width="93" height="71" patternUnits="userSpaceOnUse">
+      <path fill="#080808" d="M0 0h93v71H0Z"/>
+      <path fill="#171717" opacity=".65" d="M1 1h18v9H1zm21 0h30v9H22zm33 0h12v9H55zm15 0h22v9H70zM1 13h18v13H1zm21 0h30v13H22zm33 0h12v13H55zm15 0h22v13H70zM1 29h12v9H1zm15 0h19v9H16zm22 0h18v9H38zm21 0h8v21h-8zm11 0h22v9H70zM1 41h12v9H1zm15 0h19v9H16zm22 0h18v9H38zm32 0h22v9H70zM1 53h18v17H1zm21 0h13v17H22zm16 0h29v17H38zm32 0h22v17H70z"/>
+      <path stroke="#252525" fill="none" stroke-width=".7" d="M2 5h17m4 0h30m17 0h22M28 1v9m9-9v9m11-9v9M9 13v13m22-13v14m23-7h13m12-7v12m5-12v12M5 30v8m14-5h17m9-4v9m25-5h22M1 45h12m13-4v9m12-5h18m15 0h21M2 62h17m9-9v17m10-8h29M47 53v17m8-17v17m26-17v17"/>
+      <path stroke="#353535" stroke-width="1.3" fill="none" d="M.5 0v71M20.5 0v27.5M53.5 0v27.5M68.5 0v71M14.5 27v25M36.5 27v44M57.5 27v25M20.5 51v20M0 .5h93M0 11.5h93M0 27.5h93M0 39.5h58m11 0h24M0 51.5h93M20 61h16m32 0h25"/>
+    </pattern>
+    <pattern id="yards" width="115" height="67" patternUnits="userSpaceOnUse">
+      <path fill="#080808" d="M0 0h115v67H0Z"/>
+      <path fill="#171717" d="M3 3h37v24H3zm42 0h19v24H45zm23 0h24v24H68zm28 0h17v24H96zM3 32h28v15H3zm0 19h28v14H3zm32-19h29v33H35zm33 0h45v33H68z"/>
+      <path fill="#242424" d="M5 6h29v4H5zm0 7h29v4H5zm0 7h29v4H5zm42-14h8v16h-8zm24-1h17v8H71zm0 10h17v8H71zm28-9h9v18h-9zM6 34h20v5H6zm0 7h20v4H6zm0 12h18v10H6zm34-18h19v22H40zm31 0h38v6H71zm0 9h38v6H71zm0 9h38v6H71z"/>
+      <path fill="none" stroke="#383838" stroke-width="1.5" d="M1 0v67M43 0v29M66 0v67M94 0v29M33 29v38M0 1h115M0 29h115M0 49h33"/>
+    </pattern>
+    <pattern id="south" xlink:href="#blocks" patternTransform="rotate(-27.2) scale(1.08 .95)"/>
+    <pattern id="hill" xlink:href="#blocks" patternTransform="rotate(-10.7) scale(.81 .82)"/>
+    <pattern id="north" xlink:href="#blocks" patternTransform="rotate(7) scale(.98 .91)"/>
+    <pattern id="east" xlink:href="#blocks" patternTransform="rotate(34.7) scale(.94 .98)"/>
+    <pattern id="market" xlink:href="#blocks" patternTransform="rotate(-8.8) scale(1.22 .94)"/>
+    <pattern id="bank" xlink:href="#yards" patternTransform="rotate(-28) scale(.86)"/>
+    <pattern id="dock" xlink:href="#yards" patternTransform="rotate(44.8) scale(.87)"/>
+    <pattern id="centre" xlink:href="#blocks" patternTransform="rotate(19) scale(.84 .93)"/>
+    <pattern id="forest" width="8" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+      <path stroke="#212121" stroke-width="1.4" stroke-linecap="round" d="M1 1h.2m3.7 3.4h.1"/>
+    </pattern>
+    <radialGradient id="shade" r="72%">
+      <stop offset=".44" stop-color="#080808" stop-opacity="0"/>
+      <stop offset="1" stop-color="#080808" stop-opacity=".52"/>
+    </radialGradient>
+    <path id="water" d="M260-35C247 18 248 57 267 94L303 162Q315 185 335 199L400 244Q427 263 433 295L445 365Q448 383 466 400L586 521"/>
+    <path id="arteries" d="M-18 107L193 63L354 33Q385 28 416 35L474 47L528 22Q553 10 579 14L746 34M-10 310L98 291L133 280L292 198L322 185M-18 455L171 354L286 295Q311 282 320 269L407 143L428 113L484 152L548 122L582 146L619 92L655 117L744 178M-26 411L75 359L153 319L280 254L347 224M-22 243L68 240Q93 240 118 231L190 205L352 119L390 99L439 65L496-12M40-16L62 90L76 142L95 239L133 280L153 319L171 354L261 530M191 393L343 315L399 310L436 302L551 284Q580 279 600 256L739 85M454 520L465 485L559 391L611 339L739 324"/>
+    <path id="avenues" d="M-20 165L127 131L190 205L220 235L248 270L286 295L343 315L401 387L465 485M-13 59L107 36L193 63L213 139L268 226M92-15L113 80L127 131M175-10L193 63M-14 197L76 173L144 149M-20 270L95 239M-14 344L133 308L153 319M-6 507L191 393L239 473L266 514M-15 353L14 391L58 466L97 514M8 243L31 303L75 359L90 398L147 514M138 226L174 259L197 296L213 332L237 370L320 520M-12 476L54 442L123 514M213 436L377 355L436 345L486 412M164 515L270 470L401 387L437 370M270 470L309 507M313 328L357 417L395 517M270 470L350 444L437 370M357 417L373 433L402 478L433 517M377 355L399 310L408 266M274 14L368 31L391 100L428 113L475 47M295 7L336 69L352 119L407 143L457 178L484 152L518 195L582 146L646 191M354 33L327-12M438-15L417 35L439 65M337 171L414 213L487 260L567 281L611 339L682 419L738 444M352 119L385 175L419 199L445 242L454 299L479 363L514 431L611 515M533-11L554 47L548 122L518 195L571 232L600 256L662 284L734 252M487 260L518 195M474 47L484 152M598-17L579 14L587 44L619 92L733 70M631 20L708-10M655 117L724 42M619 92L613 18M703 31L692 74M582 146L642 102M620 232L704 194L741 194M484 295L495 340L542 364L611 339L682 304L734 302M451 330L566 312L580 307L652 202M502 338L479 363L467 400M559 391L599 425L655 476L675 513M682 419L713 497M600 424L558 475L585 511M542 364L583 390L616 405L682 419L727 393M616 405L662 340L683 271L727 227M663 284L683 304L706 328L727 366M536 515L510 475L457 441L402 478L357 516"/>
+    <path id="tracks" d="M-40 134L102 102Q141 94 175 120L251 178Q284 204 307 220L392 278Q405 288 408 310L418 370Q422 397 447 422L550 521"/>
+    <g id="campus">
+      <path fill="#080808" stroke="#393939" stroke-width="1.7" d="M0 0H66Q72 0 72 7V34Q72 39 67 39H0Z"/>
+      <path fill="none" stroke="#3d3d3d" stroke-width="1.2" d="M17 6H31A13 13 0 0 1 31 32H17A13 13 0 1 1 17 6ZM17 9H31A10 10 0 0 1 31 29H17A10 10 0 1 1 17 9ZM11 12H37V26H11ZM24 12V26M50 6H66V15H50ZM50 20H66V33H50Z"/>
+      <path fill="#242424" d="M50 7h15v7H50zm0 15h15v10H50z"/>
+    </g>
+    <path id="slip" d="M-49 0Q-34 0-24-9Q-15-18-15-37M-16-42Q-15-8-25-7Q-33-6-33-14Q-33-23-24-23Q-15-23-15-13Q-15 0-3 0"/>
+    <g id="junction">
+      <use xlink:href="#slip"/>
+      <use xlink:href="#slip" transform="rotate(180)"/>
+    </g>
+    <path id="spans" d="M219 58.16L285 45.86M261 167.3L327 132.27M338 242.93L378 185L392 164.72M409 307.84L436 302L476 295.74M483 467L536 414"/>
+  </defs>
+  <path fill="#080808" d="M0 0H720V500H0Z"/>
+  <path fill="url(#south)" d="M0 0H720V500H0Z"/>
+  <path fill="url(#hill)" d="M0 0H256L267 94L190 205L118 231L95 239L0 243ZM0 243L95 239L133 280L98 291L0 310Z"/>
+  <path fill="url(#centre)" d="M107 36L91 0H175L193 63ZM127 131L113 80L193 63L213 139L190 205ZM191 393L343 315L377 355L401 387L270 470L239 473Z"/>
+  <path fill="url(#bank)" d="M193 63L236 55L257 0H318L354 33L352 119L392 144L337 201L398 243L376 298L343 315L286 295L248 270L220 235L190 205L213 139ZM0 310L98 291L133 280L153 319L75 359L0 397Z"/>
+  <path fill="url(#dock)" d="M343 315L408 279L467 400L566 500H420L358 417L377 355ZM559 391L611 339L683 304L720 301V500H581L558 475L600 424Z"/>
+  <path fill="url(#north)" d="M258 0H720V70L619 92L548 122L484 152L428 113L391 100L352 119L354 33L251 52Z"/>
+  <path fill="url(#east)" d="M339 194L391 100L440 65L474 47L548 122L619 92L720 70V181L663 284L600 256L571 232L487 260L454 299L432 295L399 244Z"/>
+  <path fill="url(#market)" d="M427 264L487 260L571 232L600 256L720 127V327L611 339L542 364L480 365L460 395L444 370Z"/>
+  <path fill="url(#centre)" d="M551 284L600 256L720 127V251L683 271L662 340L611 339L580 307ZM548 122L554 47L619 92L582 146Z"/>
+  <path fill="url(#east)" d="M0 500V467L54 442L110 500ZM602 500L559 475L600 424L616 405L682 419L720 444V500Z"/>
+  <path fill="url(#hill)" d="M354 33L391 100L352 119L325 103L284 46ZM579 14L720 32V70L619 92L587 44Z"/>
+  <path fill="#080808" stroke="#393939" stroke-width="1.5" d="M10 117L54 107L62 145L17 155ZM228 336L282 309L312 324L309 331L250 361ZM414 166L456 196L474 177L430 146ZM304 365L341 347L351 366L317 384Z"/>
+  <path fill="#202020" d="M17 120L30 117L36 136L23 140ZM33 116L51 112L57 137L40 142ZM244 335L278 317L289 325L247 348ZM419 166L432 151L469 176L455 189ZM310 367L337 353L345 364L319 377Z"/>
+  <use xlink:href="#campus" transform="translate(562 279) rotate(-9) scale(.8)"/>
+  <use xlink:href="#campus" transform="translate(120 192) rotate(-12) scale(.67)"/>
+  <g fill="#080808" stroke="#3d3d3d" stroke-width="1.6">
+    <path id="parks" d="M64 10Q75 30 102 40L157 58Q166 62 158 65L94 79Q66 80 62 62L54 32ZM637 228Q650 207 683 197L722 194V224L693 254Q681 266 662 268L622 265Q613 262 621 251ZM295 411L345 386L351 403Q352 416 329 434L301 444Q289 446 280 432Q278 424 295 411ZM596 409L611 382L624 367L641 380L627 400L618 414Z"/>
+  </g>
+  <use xlink:href="#parks" fill="url(#forest)" stroke="none"/>
+  <path fill="none" stroke="#242424" d="M65 27Q119 70 144 63L90 73Q67 77 65 27ZM82 53Q99 70 112 58M620 260Q656 259 669 239T717 217M641 235L704 201L670 257L640 254ZM287 430Q301 428 316 414T341 393L325 429L307 419M640 381L603 404"/>
+  <g fill="none" stroke-linejoin="round">
+    <use xlink:href="#avenues" stroke="#080808" stroke-width="4"/>
+    <use xlink:href="#avenues" stroke="#454545" stroke-width="1.7"/>
+    <use xlink:href="#arteries" stroke="#080808" stroke-width="6"/>
+    <use xlink:href="#arteries" stroke="#525252" stroke-width="2.9"/>
+    <use xlink:href="#arteries" stroke="#2a2a2a" stroke-width=".8"/>
+    <use xlink:href="#tracks" stroke="#080808" stroke-width="5.8"/>
+    <use xlink:href="#tracks" stroke="#424242" stroke-width="3.8" stroke-dasharray=".8 3"/>
+    <use xlink:href="#tracks" stroke="#414141" stroke-width="2.5"/>
+    <use xlink:href="#tracks" stroke="#171717" stroke-width="1.1"/>
+    <use xlink:href="#water" stroke="#080808" stroke-width="38"/>
+    <use xlink:href="#water" stroke="#383838" stroke-width="35"/>
+    <use xlink:href="#water" stroke="#080808" stroke-width="33"/>
+    <use xlink:href="#water" stroke="#5a5a5a" stroke-width="31"/>
+    <use xlink:href="#water" stroke="#252525" stroke-width="29"/>
+    <use xlink:href="#water" stroke="#565656" stroke-width="27"/>
+    <use xlink:href="#water" stroke="#171717" stroke-width="25"/>
+    <use xlink:href="#water" stroke="#353535" stroke-width="20"/>
+    <use xlink:href="#water" stroke="#080808" stroke-width="18.5"/>
+    <g stroke="#474747" stroke-width="1.6">
+      <use xlink:href="#junction" transform="translate(253 51.8) rotate(-10.5)"/>
+      <use xlink:href="#junction" transform="translate(296 148.7) rotate(152) scale(-1 1)"/>
+      <use xlink:href="#junction" transform="translate(358 214) rotate(-55.4)"/>
+      <use xlink:href="#junction" transform="translate(434 302) rotate(-9) scale(-1 1)"/>
+      <use xlink:href="#junction" transform="translate(510.7 439.3) rotate(-45)"/>
+    </g>
+    <use xlink:href="#spans" stroke="#080808" stroke-width="7.3"/>
+    <use xlink:href="#spans" stroke="#696969" stroke-width="4.8"/>
+    <use xlink:href="#spans" stroke="#383838" stroke-width="2.8"/>
+    <use xlink:href="#spans" stroke="#616161" stroke-width=".75"/>
+  </g>
+  <path fill="url(#shade)" d="M0 0H720V500H0Z"/>
+</svg>

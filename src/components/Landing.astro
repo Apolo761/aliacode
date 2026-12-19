@@ -2,7 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
-import Atmosphere from './Atmosphere.astro';
+import Engineering from './Engineering.astro';
+import Applications from './Applications.astro';
+import StudioArt from './StudioArt.astro';
+import Signature from './Signature.astro';
 import Logo from './Logo.astro';
 import Workflow from './Workflow.astro';
 import Capabilities from './Capabilities.astro';
@@ -15,28 +18,23 @@ const { locale } = Astro.props;
 const c = content[locale];
 const { faq } = narrative[locale];
 const footer = [
-  [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]]],
-  [['estudio', c.studio[0]], ['processo', c.process[0]], ['aplicacoes', c.applications[0]]],
-  [['integracoes',locale === 'en' ? 'Integrations' : 'Integrações'], ['perguntas',faq.title], ['inicio',c.top]],
+  [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]], ['integracoes',locale === 'en' ? 'Integrations' : 'Integrações']],
+  [['engenharia',locale === 'en' ? 'Decision flow' : 'Fluxo de decisão'], ['aplicacoes',c.applications[0]], ['processo',c.process[0]], ['governanca',c.governance[0]]],
+  [['manifesto','Manifesto'], ['estudio', c.studio[0]], ['perguntas',faq.title], ['inicio',c.top]],
 ];
+const [governance, question, limit, ...rules] = c.governance;
 ---
 <Layout locale={locale}>
   <Header locale={locale}/>
   <main id="conteudo" tabindex="-1">
     <Hero locale={locale}/>
 
-    <section class="integrations wrap" id="integracoes" aria-labelledby="tools-title">
-      <h2 id="tools-title" data-motion>{c.integrations}</h2>
-      <ul>
-        {integrations.map(([slug,name]) =>
-          <li class={slug} data-motion>
-            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-              <use href={spriteUrl + '#' + slug}/>
-            </svg>
-            {name}
-          </li>
-        )}
-      </ul>
+    <section class="manifesto chapter" id="manifesto" aria-labelledby="manifesto-title">
+      <div class="wrap" data-motion>
+        <p class="folio">AliaCode &nbsp; / &nbsp; Manifesto</p>
+        <h2 id="manifesto-title">{c.manifesto[0]}</h2>
+        <p class="lead">{c.manifesto[1]}</p>
+      </div>
     </section>
 
     <section class="chapter" id="estudio" aria-labelledby="studio-title">
@@ -47,10 +45,7 @@ const footer = [
           <p class="lead">{c.studio[3]}</p>
           <p class="lead">{c.studio[4]}</p>
         </div>
-        <picture class="studio-photo" data-motion>
-          <source srcset="/frames/studio-1.avif" type="image/avif"/>
-          <img loading="lazy" fetchpriority="low" decoding="async" src="/frames/studio-1.webp" width="840" height="1050" alt=""/>
-        </picture>
+        <StudioArt/>
       </div>
     </section>
 
@@ -67,6 +62,9 @@ const footer = [
       </div>
     </section>
 
+    <Engineering locale={locale}/>
+    <Applications locale={locale}/>
+
     <section class="chapter" id="processo" aria-labelledby="process-title">
       <div class="wrap">
         <div class="section-head centered" data-motion>
@@ -78,31 +76,32 @@ const footer = [
       </div>
     </section>
 
-    <section class="chapter" id="aplicacoes" aria-labelledby="example-title">
-      <div class="wrap">
-        <div class="section-head centered" data-motion>
-          <p class="eyebrow">{c.applications[0]}</p>
-          <h2 id="example-title">{c.applications[1]} <span>{c.applications[2]}</span></h2>
+    <section class="integrations wrap" id="integracoes" aria-labelledby="tools-title">
+      <h2 id="tools-title" data-motion>{c.integrations}</h2>
+      <ul>
+        {integrations.map(([slug,name]) =>
+          <li class={slug} data-motion>
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={spriteUrl + '#' + slug}/>
+            </svg>
+            {name}
+          </li>
+        )}
+      </ul>
+    </section>
+
+    <section class="chapter" id="governanca" aria-labelledby="governance-title">
+      <div class="wrap safeguards">
+        <div class="section-head" data-motion>
+          <p class="eyebrow">{governance}</p>
+          <h2 id="governance-title">{question} <span>{limit}</span></h2>
         </div>
-        <div class="story">
-          <figure class="call" data-motion>
-            <div class="recording">
-              <svg viewBox="0 0 64 24" aria-hidden="true" width="64" height="24">
-                {[4,8,15,9,20,23,7,12,4,18,14,6,9,4,2].map((height,i) =>
-                  <rect x={i*4} y={(24-height)/2} width="2" height={height} rx="1" fill="currentColor"/>
-                )}
-              </svg>
-              {c.example}
-            </div>
-            <blockquote>{c.quote}</blockquote>
-            <figcaption>{c.quoteEnd}</figcaption>
-          </figure>
-          { [0,2].map(index => <p class="slot" data-motion><strong>{c.timing[index]}</strong>{c.timing[index+1]}</p>) }
-          {c.stages.map(([title, description],i) => <div class="story-stage" data-motion>
-            <div><span aria-hidden="true">0{i+1}</span><h3>{title}</h3></div>
-            <p>{description}</p>
-          </div>)}
-        </div>
+        <ol>
+          {rules.map(([title,body],i) => <li data-motion>
+            <span class="folio" aria-hidden="true">0{i+1}</span>
+            <div><h3>{title}</h3><p>{body}</p></div>
+          </li>)}
+        </ol>
       </div>
     </section>
 
@@ -124,11 +123,10 @@ const footer = [
     </section>
 
     <section class="closing" id="encerramento" aria-labelledby="closing-title">
-      <Atmosphere/>
+      <Signature/>
       <div class="pitch" data-motion>
         <h2 id="closing-title">{c.close[0]} <span>{c.close[1]}</span></h2>
         <p class="lead">{c.close[2]}</p>
-        <a class="button" href="#solucoes">{locale === 'en' ? 'Explore our solutions' : 'Conhecer as soluções'}</a>
       </div>
     </section>
   </main>
@@ -159,11 +157,17 @@ const footer = [
     const enter = new IntersectionObserver(entries => {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
-        target.classList.add('is-visible');
+        target.classList.replace('is-pending', 'is-visible');
         enter.unobserve(target);
       }
-    }, { rootMargin: '0px 0px -4% 0px' });
+    }, { rootMargin: '0px 0px 64px' });
 
-    document.querySelectorAll('[data-motion]').forEach(element => enter.observe(element));
+    // Never rewind a block the visitor can already see, including on deep links.
+    const upcoming = [...document.querySelectorAll('[data-motion]')]
+      .filter(element => element.getBoundingClientRect().top >= innerHeight);
+    for (const element of upcoming) {
+      element.classList.add('is-pending');
+      enter.observe(element);
+    }
   }
 </script>

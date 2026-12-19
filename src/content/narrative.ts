@@ -3,7 +3,7 @@ export const narrative = {
     faq: {
       title:'Perguntas frequentes',
       entries:[
-        ['Quando vale a pena usar IA?', 'Uma regra simples resolve um desconto fixo. Já para distinguir um reflexo de uma falha na pintura, o software precisa interpretar variações. É nesse tipo de tarefa que avaliamos o uso de IA.'],
+        ['Quando vale a pena usar IA?', 'A IA pode ajudar quando a equipe precisa interpretar muitas ligações, documentos ou imagens. No piloto, comparamos os acertos, os erros e o custo por tarefa com os do processo atual.'],
         ['Preciso ter os dados organizados?', 'Podemos começar com uma amostra de fotos, gravações ou planilhas que a empresa já tem. Se faltar algum exemplo importante, definimos o que coletar antes de avançar.'],
         ['A solução funciona com o nosso ERP ou CRM?', 'Primeiro verificamos as APIs e as permissões disponíveis. Em sistemas antigos, uma troca programada de arquivos pode resolver o problema quando a operação permite esperar pela atualização.'],
         ['Como vocês tratam os dados da empresa?', 'A empresa define quais dados o software pode consultar, onde serão processados e por quanto tempo ficarão armazenados. Essas decisões orientam a escolha do modelo e da infraestrutura.'],
@@ -17,7 +17,7 @@ export const narrative = {
     faq: {
       title:'Frequently asked questions',
       entries:[
-        ['When is AI worth using?', 'A simple rule can apply a fixed discount. Telling a reflection from a paint defect takes an ability to interpret variations. That’s where we look at using AI.'],
+        ['When is AI worth using?', 'AI can help when a team needs to interpret large volumes of calls, documents or images. A pilot lets us compare accuracy, errors and cost per task with the current process.'],
         ['Do we need to organize our data first?', 'We can start with a sample of existing photos, recordings or spreadsheets. If important examples are missing, we identify what to collect before moving on.'],
         ['Can you work with our ERP or CRM?', 'We start by checking available APIs and permissions. For older systems, scheduled file transfers can work when the business can wait between updates.'],
         ['How do you handle our company’s data?', 'Your company determines which data the software can access, where it can be processed and how long it can be stored. Those choices guide model and infrastructure selection.'],

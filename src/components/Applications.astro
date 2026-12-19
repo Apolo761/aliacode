@@ -1,0 +1,95 @@
+---
+import { content, type Locale } from '../content/site';
+interface Props { locale: Locale }
+const { applications, stories } = content[Astro.props.locale];
+const route = 'M75 359L153 319L171 354L286 295Q311 282 320 269L407 143L428 113L484 152L548 122L582 146L619 92L655 117';
+const stops = [[75,359],[171,354],[484,152],[655,117]];
+// Upper and lower envelopes of the same signal.
+const signal = Array.from({length:77},(_,i) => {
+  const x = 56 + i*8;
+  const envelope = Math.exp(-(((i-17)/5)**2)) + 1.6*Math.exp(-(((i-38)/7)**2)) + .7*Math.exp(-(((i-61)/5)**2));
+  const y = Math.round(1 + envelope*(6+21*Math.cos(i*2.47)**2));
+  return `M${x} ${250-4*y}v${8*y}`;
+}).join('');
+---
+<section id="aplicacoes" class="chapter" aria-labelledby="stories-title">
+  <div class="wrap stories">
+    <div class="section-head" data-motion>
+      <p class="eyebrow">{applications[0]}</p>
+      <h2 id="stories-title">{applications[1]} <span>{applications[2]}</span></h2>
+    </div>
+    <div>
+      {stories.map(([category,title,scene,detail],index) => (
+        <article data-motion>
+          <svg class="plate" viewBox="0 0 720 500" fill="none" stroke="currentColor" aria-hidden="true">
+            {index === 0 &&
+              <g>
+                <defs>
+                  <pattern id="sample-grid" width="40" height="40" patternUnits="userSpaceOnUse" x="0" y="10">
+                    <path d="M0 40V0H40" stroke="#222"/>
+                  </pattern>
+                  <path id="spectrum" d={signal} stroke-width="3"/>
+                </defs>
+                <rect width="720" height="500" fill="url(#sample-grid)" stroke="none"/>
+                <path d="M40 250H680M360 50V450" stroke="#888" stroke-dasharray="2 5"/>
+                <use href="#spectrum" stroke="#555"/>
+                <use class="speak" href="#spectrum"/>
+                <path d="M55 423H665M55 77H665" stroke-dasharray="1 9" stroke-width="7"/>
+              </g>
+            }
+            {index === 1 &&
+              <g>
+                <image href="/frames/inspection-1.svg" width="720" height="500"/>
+                <path class="scan" d="M50 250H670" stroke-width="2" stroke-dasharray="4 3"/>
+                <path class="mark" transform="translate(534 258)" stroke-width="2.5" d="M0 21V0H21M59 0H80V21M80 59V80H59M21 80H0V59"/>
+              </g>
+            }
+            {index === 2 &&
+              <g>
+                <image href="/frames/network-1.svg" width="720" height="500"/>
+                <path class="route" d={route} stroke-width="3.5" stroke-linejoin="round" pathLength="1"/>
+                {stops.map(([cx,cy]) => <g>
+                  <circle cx={cx} cy={cy} r="16" fill="#050505" stroke-width="1.4"/>
+                  <circle cx={cx} cy={cy} r="6" fill="currentColor"/>
+                </g>)}
+              </g>
+            }
+            <path d="M38 18H18V38 M682 18H702V38 M38 482H18V462 M682 482H702V462" stroke-width="1.6"/>
+          </svg>
+          <p class="folio">0{index+1} &nbsp; / &nbsp; {category}</p>
+          <h3>{title}</h3>
+          <p class="lead">{scene} {detail}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+  .stories { display:grid; grid-template-columns: 2fr 3fr; gap:6%; align-items:start; }
+  .section-head { position:sticky; top:max(116px,21svh); }
+  article + article { margin-top:var(--space); }
+  .plate { width:100%; height:auto; background:#080808; border:1px solid var(--line); }
+  .scan { opacity:0; }
+  .folio { margin:30px 0 16px; color:#aaa; }
+  h3 { font:400 clamp(32px,3vw,48px)/1.08 var(--display); letter-spacing:-.04em; text-wrap:balance; }
+  .lead { margin-top:14px; text-wrap:pretty; }
+  @media (max-width:800px) {
+    .stories { display:block; }
+    .section-head { position:static; }
+    .folio { margin-top:22px; }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .is-visible .speak { animation:read 1.75s ease-in-out backwards; }
+    .is-visible .scan { animation:inspect 1.55s var(--ease) both; }
+    .is-visible .mark { animation:acquire .45s .78s backwards; }
+    .is-visible .route { stroke-dasharray:1; animation:plot 2.2s var(--ease) backwards; }
+    @keyframes read { from { clip-path:inset(0 100% 0 0); } }
+    @keyframes inspect {
+      0% { transform:translateY(198px); opacity:0; }
+      25% { opacity:.91; }
+      100% { transform:translateY(-200px); opacity:0; }
+    }
+    @keyframes acquire { from { opacity:0; } }
+    @keyframes plot { from { stroke-dashoffset:1; } }
+  }
+</style>

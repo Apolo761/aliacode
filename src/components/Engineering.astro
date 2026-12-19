@@ -1,0 +1,160 @@
+---
+import type { Locale } from '../content/site';
+interface Props { locale: Locale }
+
+const copy = {
+  'pt-BR': {
+    label: 'Engenharia',
+    title: 'Por trás de cada decisão.',
+    lead: 'Na ligação para remarcar uma entrega, a IA interpreta o pedido. As regras da transportadora definem quais horários o agente pode oferecer.',
+    steps: [
+      ['Voz', '“Dá pra mudar a entrega das duas? Só chego em casa depois das três.”'],
+      ['Interpretação', 'A IA identifica a entrega das 14h e entende que o cliente só pode receber depois das 15h.'],
+      ['Agenda', 'O sistema consulta a rota e encontra duas vagas para o endereço, às 15h e às 16h.'],
+      ['Regras', 'O horário das 15h fica de fora. O agente oferece a vaga das 16h.'],
+      ['Confirmação', 'O cliente aceita. O sistema atualiza a agenda e registra a confirmação.'],
+    ],
+  },
+  en: {
+    label: 'Engineering',
+    title: 'Behind each decision.',
+    lead: 'When a customer calls to reschedule a delivery, AI interprets the request. The carrier’s rules determine which slots the agent can offer.',
+    steps: [
+      ['Voice', '“Could we move my two o’clock delivery? I won’t be home until after three.”'],
+      ['Intent', 'AI identifies the 2 pm delivery and understands that the customer needs a slot after 3 pm.'],
+      ['Schedule', 'The system checks the route and finds two slots for this address, at 3 pm and 4 pm.'],
+      ['Rules', 'The 3 pm slot is too early. The agent offers 4 pm.'],
+      ['Confirmation', 'The customer agrees. The system updates the schedule and logs the confirmation.'],
+    ],
+  },
+}[Astro.props.locale];
+
+// Each drawing shares a 120-unit grid with terminals on the centre lines.
+const bars = [2,5,12,6,17,29,11,24,41,18,9,22,14,8,16,6,2];
+const diagram = [
+  [
+    'M6 60H114',
+    bars.map((h,i) => `M${12+i*6} ${60-h}v${2*h}`).join(''),
+  ],
+  [
+    'M2 60H118 M60 10V110 M33 22V98 M87 22V98',
+    ...[18,32,46].map(r => `M${60-r} 60a${r} ${r} 0 1 1 ${2*r} 0a${r} ${r} 0 1 1 ${-2*r} 0`),
+    'M60 23V60L91 42',
+  ],
+  [
+    'M8 72L60 98L112 72 M8 84L60 110L112 84',
+    'M8 60L60 86L112 60 M8 48L60 74L112 48',
+    'M8 36L60 10L112 36L60 62Z M34 23L86 49 M34 49L86 23',
+    'M60 36L86 23L112 36L86 49Z',
+  ],
+  [
+    'M18 60C39 60 36 94 57 94H87 M87 89L97 99 M87 99L97 89',
+    'M0 60H18C39 60 36 26 57 26H74C96 26 92 60 110 60H120',
+  ],
+  [
+    'M12 36V12H36 M84 12H108V36 M108 84V108H84 M36 108H12V84',
+    'M18 60a42 42 0 1 1 84 0a42 42 0 1 1 -84 0',
+    'M40 60L54 74L82 45',
+  ],
+];
+---
+<section id="engenharia" class="chapter" aria-labelledby="engineering-title">
+  <div class="wrap">
+    <div class="section-head centered" data-motion>
+      <p class="eyebrow">{copy.label}</p>
+      <h2 id="engineering-title">{copy.title}</h2>
+      <p class="lead">{copy.lead}</p>
+    </div>
+    <ol role="list">
+      {copy.steps.map(([title, text], index) => (
+        <li data-motion>
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+            {diagram[index].map(d => <path d={d} pathLength="1"/>)}
+          </svg>
+          <div>
+            <h3><span aria-hidden="true">0{index + 1}</span>{title}</h3>
+            <p>{text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+<style>
+  ol {
+    --size: clamp(110px, 11vw, 154px);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    list-style: none;
+    padding: 0;
+  }
+  ol::before {
+    content: '';
+    position: absolute;
+    inset: -20px 0 auto;
+    height: calc(var(--size) + 40px);
+    background: radial-gradient(#fff3 .75px, transparent 1px) center / 12px 12px;
+    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  }
+  li {
+    --delay: 0s;
+    position: relative;
+    text-align: center;
+    padding-inline: 5%;
+  }
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--size) / 2);
+    left: calc(50% + var(--size) / 2);
+    height: 1px;
+    width: calc(100% - var(--size));
+    background: linear-gradient(90deg, #ddd 4px, #606060 4px calc(100% - 4px), #ddd 0);
+    transform-origin: left top;
+  }
+  svg { width: var(--size); height: var(--size); margin: 0 auto 32px; color: #cbcbcb; }
+  path:first-child { stroke: #555; }
+  path:last-child { stroke: var(--white); stroke-width: 1.7; }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: .5em;
+    font: 400 clamp(22px, 1.95vw, 29px)/1.2 var(--display);
+    letter-spacing: -.035em;
+  }
+  h3 span { font: .75rem ui-monospace, monospace; color: var(--muted); letter-spacing: .04em; }
+  li p { margin-top: 12px; color: #aaa; text-wrap: pretty; font-size: clamp(15px,1.14vw,17px); }
+  @media (min-width: 981px) {
+    li:nth-child(2) { --delay: .32s; }
+    li:nth-child(3) { --delay: .64s; }
+    li:nth-child(4) { --delay: .96s; }
+    li:nth-child(5) { --delay: 1.28s; }
+  }
+  @media (max-width: 980px) {
+    ol { --size: clamp(72px, 22vw, 114px); grid-template-columns: 1fr; max-width: 580px; margin-inline: auto; }
+    ol::before { inset: 0 auto 0 0; width: var(--size); height: auto; }
+    li { display: grid; grid-template-columns: var(--size) 1fr; gap: 5%; text-align: left; padding: 0; }
+    li:not(:last-child) { padding-bottom: 36px; }
+    li:not(:last-child)::after {
+      top: var(--size);
+      left: calc(var(--size) / 2);
+      width: 1px;
+      height: calc(100% - var(--size));
+      background: #606060;
+    }
+    svg { margin: 0; }
+    h3 { justify-content: start; font-size: clamp(24px, 4vw, 30px); }
+    li p { margin-top: 6px; font-size: 1rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    li.is-visible path {
+      stroke-dasharray: 1;
+      animation: trace .9s var(--ease) var(--delay) backwards;
+    }
+    li.is-visible::after { animation: connect .4s ease-out calc(var(--delay) + .24s) backwards; }
+    @keyframes trace { from { stroke-dashoffset: 1; } }
+    @keyframes connect { from { transform: scale(0); } }
+  }
+</style>

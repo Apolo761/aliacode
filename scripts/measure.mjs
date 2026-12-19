@@ -132,8 +132,9 @@ async function measure(browser, path, viewport) {
     if (!/^\/frames\/presence-[\w.-]+\.(avif|webp)$/.test(hero)) errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     if (!await page.locator('header.site-header .brand svg').isVisible()) errors.push('header/logo');
-    if (await page.locator('header.site-header a:visible').count() !== 8) errors.push('header/links');
-    if (!await page.locator('a.header-cta[href="#aplicacoes"]').isVisible()) errors.push('header/anchor');
+    const compact = page.viewportSize().width <= 860;
+    if (await page.locator('header.site-header a:visible').count() !== (compact ? 3 : 8)) errors.push('header/links');
+    if (!await page.locator(compact ? '.mobile-menu > summary' : '.header-actions > a.header-cta[href="#aplicacoes"]').isVisible()) errors.push('header/anchor');
     if (!await page.locator('.hero .pitch h1').isVisible()) errors.push('hero/headline');
     if (!await page.locator('.hero .pitch a[href="#estudio"]').isVisible()) errors.push('hero/anchor');
     if (await page.locator('.hero .atmosphere canvas[aria-hidden=true]').count() !== 1) errors.push('hero/canvas');
@@ -145,20 +146,38 @@ async function measure(browser, path, viewport) {
     if (!result.fontLoaded) errors.push('font/missing');
     if (result.lcpMs === null || result.fcpMs === null) errors.push('missing-paint');
     if (!Number.isFinite(result.heroResponseMs)) errors.push('hero/missing-timing');
-    for (const id of ['integracoes', 'estudio', 'solucoes', 'processo', 'aplicacoes', 'perguntas']) {
+    const sections = await page.locator('main > section').evaluateAll(items => items.map(item => item.id));
+    const expected = [
+      'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+      'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+    ];
+    if (sections.join() !== expected.join()) errors.push('sections/order');
+    if (await page.locator('img').count() !== 1) errors.push('unexpected/images');
+    for (const id of expected.slice(1)) {
       stage = id;
       const section = page.locator('#' + id);
-      await section.scrollIntoViewIfNeeded();
+      await section.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
       if (!await section.isVisible()) errors.push(id + '/hidden');
-      if (id === 'estudio') {
-        const photo = section.locator('.studio-photo img');
-        await photo.scrollIntoViewIfNeeded();
-        await photo.evaluate(decodedSource);
+      if (id === 'estudio' && !await section.locator('.studio-art svg').first().isVisible()) {
+        errors.push('estudio/art');
+      }
+      if (id === 'aplicacoes') {
+        const stories = await section.locator('article').all();
+        if (stories.length !== 3) errors.push('aplicacoes/count');
+        for (const story of stories) {
+          await story.scrollIntoViewIfNeeded();
+          if (!await story.locator('svg:visible').count()) errors.push('aplicacoes/art');
+        }
+      }
+      if (id === 'encerramento' && !await section.locator('.signature svg').first().isVisible()) {
+        errors.push('encerramento/art');
       }
       if (id === 'perguntas') {
         // A entrada escalonada começa com opacidade zero. Verifique as perguntas
         // antes de sair da seção, sem desativar ou encurtar a animação.
         stage = 'faq/content';
+        // A última pergunta pode ficar abaixo da dobra em telas mais baixas.
+        await section.locator('details').last().scrollIntoViewIfNeeded();
         await page.waitForFunction(() => {
           const items = [...document.querySelectorAll('#perguntas details')];
           return items.length === 7 && items.every(item => {
@@ -170,11 +189,6 @@ async function measure(browser, path, viewport) {
         }, undefined, { timeout: 5_000 });
       }
     }
-    stage = 'closing';
-    const closing = page.locator('#encerramento.closing .atmosphere img');
-    await closing.scrollIntoViewIfNeeded();
-    if (await closing.getAttribute('loading') !== 'lazy') errors.push('closing/loading');
-    if (await closing.evaluate(decodedSource) !== hero) errors.push('closing/source');
     stage = 'full';
     await page.waitForTimeout(350);
     const full = await page.evaluate(capture);

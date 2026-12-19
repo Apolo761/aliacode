@@ -73,7 +73,7 @@ async function audit(page: Page, origin: string, mode: StorageMode) {
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.locator('main h1')).toBeVisible();
     if (notFound) await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    else await page.locator('.closing img').scrollIntoViewIfNeeded();
+    else await page.locator('.closing .signature svg').scrollIntoViewIfNeeded();
     await expect(page.locator(retiredUI)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(campaign);
     await expect(page.locator('a[href*="' + campaign + '"]')).toHaveCount(0);

@@ -68,6 +68,7 @@ const { priority = false } = Astro.props;
           seed, fixed, glow: 0, near: 0,
         });
       }
+      layer.classList.add('ink-ready');
       if (!start) start = performance.now();
       requestPaint();
     }

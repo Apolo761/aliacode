@@ -46,7 +46,7 @@ function section(html, id) {
   return block;
 }
 
-function checkAtmosphere(block, priority) {
+function checkAtmosphere(block) {
   assert.match(block, /class="[^"]*\batmosphere\b[^"]*"/);
   const picture = block.match(/<picture\b[^>]*>[\s\S]*?<\/picture>/)?.[0];
   assert.ok(picture, 'Missing atmospheric photograph');
@@ -56,12 +56,8 @@ function checkAtmosphere(block, priority) {
   assert.match(image, /\ssrc="\/frames\/presence-1\.webp"/);
   assert.match(image, /\swidth="[1-9]\d*"/);
   assert.match(image, /\sheight="[1-9]\d*"/);
-  if (priority) {
-    assert.match(image, /fetchpriority="high"/);
-    assert.doesNotMatch(image, /loading="lazy"/);
-  } else {
-    assert.match(image, /loading="lazy"/);
-  }
+  assert.match(image, /fetchpriority="high"/);
+  assert.doesNotMatch(image, /loading="lazy"/);
   assert.match(block, /<canvas\b[^>]*aria-hidden="true"/);
 }
 
@@ -69,10 +65,19 @@ function checkLinks(html) {
   const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
   assert.ok(header, 'Missing header');
   assert.match(header, /<a\b[^>]*class="brand"[^>]*>[\s\S]*?<svg\b[^>]*class="wordmark"/);
-  assert.equal(header.match(/<a\b/g)?.length, 8);
-  assert.match(header, /<a\b[^>]*class="[^"]*\bheader-cta\b[^"]*"/);
-  for (const id of ['inicio', 'estudio', 'solucoes', 'processo', 'perguntas', 'aplicacoes']) {
-    assert.ok(header.includes('href="#' + id + '"'), 'Missing navigation link #' + id);
+  const menu = header.match(/<details\b([^>]*\bclass="mobile-menu"[^>]*)>([\s\S]*?)<\/details>/);
+  assert.ok(menu, 'Missing native mobile menu');
+  assert.doesNotMatch(menu[1], /\s(?:open|hidden)(?:\s|=|$)|aria-hidden="true"/);
+  assert.match(menu[2], /^\s*<summary\b[^>]*aria-label="Menu"[^>]*>[\s\S]*?<\/summary>\s*<nav\b/);
+  const desktop = header.replace(menu[0], '');
+  assert.equal(desktop.match(/<a\b/g)?.length, 8);
+  assert.ok(desktop.includes('href="#inicio"'));
+  assert.equal(menu[2].match(/<a\b/g)?.length, 5);
+  for (const group of [desktop, menu[2]]) {
+    const cta = group.match(/<a\b[^>]*class="[^"]*\bheader-cta\b[^"]*"[^>]*>/)?.[0];
+    assert.ok(cta?.includes('href="#aplicacoes"'), 'Missing applications CTA');
+    const targets = [...group.matchAll(/<a\b[^>]*\shref="#(?!inicio")([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(targets, ['estudio', 'solucoes', 'processo', 'perguntas', 'aplicacoes']);
   }
   for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
     if (href === '/' || href === '/en/') continue;
@@ -80,32 +85,13 @@ function checkLinks(html) {
   }
 }
 
-async function checkStudio(block) {
-  assert.match(block, /<h2\b/);
-  assert.match(block, /class="[^"]*\bstudio-photo\b/);
-  const images = block.match(/<img\b[^>]*>/g) ?? [];
-  assert.equal(images.length, 1, 'Expected one studio photograph');
-  assert.match(images[0], /\ssrc="\/[^"]+"/);
-  assert.match(images[0], /\swidth="[1-9]\d*"/);
-  assert.match(images[0], /\sheight="[1-9]\d*"/);
-  for (const tag of block.match(/<(?:img|source)\b[^>]*>/g) ?? []) {
-    for (const [, list] of tag.matchAll(/\s(?:src|srcset)="([^"]+)"/g)) {
-      for (const candidate of list.split(',')) {
-        const url = new URL(candidate.trim().split(/\s+/)[0], origin);
-        assert.equal(url.origin, origin, 'Expected a local studio image');
-        const size = await bytes(url.pathname.slice(1));
-        assert.ok(size > 0 && size < 150_000, 'Studio photo exceeds 150 KB');
-      }
-    }
-  }
-}
-
 function checkQuestions(html) {
   const block = section(html, 'perguntas');
   const items = [...block.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(items.length, 7, 'Expected seven native FAQ disclosures');
-  assert.equal(html.match(/<details\b/g)?.length, items.length);
-  assert.equal(html.match(/<summary\b/g)?.length, items.length);
+  // One additional disclosure is the native mobile menu in the header.
+  assert.equal(html.match(/<details\b/g)?.length, items.length + 1);
+  assert.equal(html.match(/<summary\b/g)?.length, items.length + 1);
   for (const [, attributes, body] of items) {
     assert.doesNotMatch(attributes, /\s(?:open|hidden)(?:\s|=|$)|aria-hidden="true"/);
     for (const tag of ['summary', 'p']) {
@@ -145,15 +131,17 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   assert.match(hero, /class="pitch"[^>]*>\s*<h1\b[^>]*>\s*<span\b[^>]*>[^<]+<\/span>\s*<span\b[^>]*>[^<]+<\/span>\s*<\/h1>/);
   assert.doesNotMatch(hero, /class="(?:overture|lettering|wordmark)\b/);
   assert.match(hero, /<a\b[^>]*href="#estudio"/);
-  checkAtmosphere(hero, true);
+  checkAtmosphere(hero);
   const priorityImages = html.match(/<link\b[^>]*\bas="image"[^>]*>/g) ?? [];
   assert.equal(priorityImages.length, 1);
   assert.match(priorityImages[0], /href="\/frames\/presence-1\.avif"/);
   assert.match(priorityImages[0], /type="image\/avif"/);
-  checkAtmosphere(section(html, 'encerramento'), false);
+  const closing = section(html, 'encerramento');
+  assert.match(closing, /class="signature\b/);
+  assert.doesNotMatch(closing, /<a\b/);
   assert.match(priorityImages[0], /fetchpriority="high"/);
   assert.equal(html.match(/<img\b[^>]*fetchpriority="high"/g)?.length, 1);
-  assert.equal(html.match(/<canvas\b/g)?.length, 2);
+  for (const tag of ['picture', 'img', 'canvas']) assert.equal(html.match(new RegExp('<' + tag + '\\b','g'))?.length, 1);
   const preloads = html.match(/<link\b[^>]*\sas="font"[^>]*>/g) ?? [];
   assert.equal(preloads.length, fonts.length);
   for (const [name] of fonts) {
@@ -168,7 +156,20 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const sprite = await read(icons[0][1].slice(1));
   for (const [, , id] of icons) assert.ok(sprite.includes('<symbol id="' + id + '"'));
   assert.ok(headers.includes('/integrations/marks-*\n  Cache-Control: public, max-age=31536000, immutable'));
-  await checkStudio(section(html, 'estudio'));
+  assert.deepEqual([...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(match => match[1]), [
+    'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+    'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+  ]);
+  assert.match(section(html, 'estudio'), /class="studio-art\b/);
+  assert.equal(section(html, 'engenharia').match(/<li\b/g)?.length, 5);
+  assert.equal(section(html, 'governanca').match(/<li\b/g)?.length, 3);
+  const stories = section(html, 'aplicacoes');
+  assert.equal(stories.match(/<article\b/g)?.length, 3);
+  for (const asset of ['inspection-1.svg','network-1.svg']) {
+    assert.ok(stories.includes('href="/frames/' + asset + '"'));
+    const size = await bytes('frames/' + asset);
+    assert.ok(size > 0 && size < 20_000, asset + ' exceeds 20 KB');
+  }
   assert.equal(section(html, 'processo').match(/<article\b/g)?.length, 3);
   assert.equal(section(html, 'solucoes').match(/<article\b/g)?.length, 6);
   assert.match(section(html, 'aplicacoes'), /<h2\b/);

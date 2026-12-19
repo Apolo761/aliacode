@@ -1,23 +1,24 @@
 import { test, expect, type Page } from '@playwright/test';
 
 async function checkSections(page: Page) {
-  // Only native FAQ disclosures and links are interactive.
+  // Only native menu and FAQ disclosures and links are interactive.
   await expect(page.locator('button, form, input, select, textarea, dialog, [role=button], [role=tab], [role=switch]')).toHaveCount(0);
   await expect(page.locator('.workflow a, .capabilities a, .console-frame, #sistema')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/free trial|teste gr[áa]tis|assine agora|per month per user/i);
-  for (const selector of [
-    '#inicio h1', '#integracoes', '#estudio h2', '#estudio .studio-photo img',
-    '#solucoes .capabilities', '#processo .workflow', '#aplicacoes h2', '#perguntas h2',
-  ]) {
-    const block = page.locator(selector);
+  expect(await page.locator('main > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
+    'inicio', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
+    'processo', 'integracoes', 'governanca', 'perguntas', 'encerramento',
+  ]);
+  const readingOrder = page.locator('main h1, main h2, .studio-art svg, .capabilities, #aplicacoes article, .workflow, #encerramento .signature svg');
+  for (const block of await readingOrder.all()) {
     await block.scrollIntoViewIfNeeded();
     await expect(block).toBeInViewport();
-    if (selector.endsWith(' img')) {
-      await expect.poll(() => block.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    }
   }
-  const examples = page.locator('#processo .workflow article, #solucoes .capabilities article');
-  await expect(examples).toHaveCount(9);
+  await expect(page.locator('main img')).toHaveCount(1);
+  await expect(page.locator('#estudio .studio-art svg').first()).toBeVisible();
+  await expect(page.locator('#aplicacoes article:has(svg:visible)')).toHaveCount(3);
+  const examples = page.locator('#processo .workflow article, #solucoes .capabilities article, #aplicacoes article');
+  await expect(examples).toHaveCount(12);
   for (const example of await examples.all()) {
     await expect(example).toBeVisible();
     await expect(example).toHaveText(/\S/);
@@ -25,10 +26,9 @@ async function checkSections(page: Page) {
   const questions = page.locator('#perguntas details:not([open]) > summary:visible');
   await expect(questions).toHaveCount(7);
   expect(new Set(await questions.allInnerTexts()).size).toBe(7);
-  const closing = page.locator('#encerramento a.button');
-  await closing.scrollIntoViewIfNeeded();
-  await expect(closing).toBeInViewport();
-  await expect(closing).toHaveAttribute('href', /^#.+/);
+  await expect(page.locator('#encerramento h2')).toHaveText(/\S/);
+  await expect(page.locator('#encerramento a, #encerramento canvas')).toHaveCount(0);
+  await expect(page.locator('#encerramento .signature svg').first()).toBeVisible();
   const company = page.locator('footer .footer-company');
   await company.scrollIntoViewIfNeeded();
   await expect(company).toBeInViewport();
@@ -57,14 +57,14 @@ test('scroll reveals the studio, solutions and process illustrations only once',
     const animations: string[] = [];
     document.addEventListener('animationstart', event => {
       const element = event.target as Element;
-      if (element.matches('.studio-photo, #voz .playhead, .workflow article:first-child path')) {
+      if (element.matches('.studio-art, #voz .playhead, .workflow article:first-child path')) {
         animations.push(element.closest('section')!.id);
       }
     });
     return animations;
   });
 
-  for (const selector of ['.studio-photo', '#voz', '.workflow article:first-child']) {
+  for (const selector of ['.studio-art', '#voz', '.workflow article:first-child']) {
     const element = page.locator(selector);
     const id = await element.evaluate(el => {
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -72,25 +72,38 @@ test('scroll reveals the studio, solutions and process illustrations only once',
     });
     await expect.poll(() => starts.jsonValue()).toContain(id);
   }
-  await page.evaluate(() => document.querySelector('.studio-photo')!.scrollIntoView({ behavior: 'instant' }));
-  await expect(page.locator('.studio-photo')).toBeInViewport();
+  await page.evaluate(() => document.querySelector('.studio-art')!.scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('.studio-art')).toBeInViewport();
   expect(await starts.evaluate(events => events.filter(id => id === 'estudio').length)).toBe(1);
 });
 
-test('blurred header keeps navigation visible and centred between desktop actions', async ({ page }) => {
+test('blurred header keeps the mobile trigger or centred desktop navigation in view', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#estudio');
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const header = page.locator('header.site-header');
   await expect(header).toBeInViewport();
-  for (const link of await header.locator('a').all()) await expect(link).toBeInViewport();
+  const mobile = page.viewportSize()!.width <= 860;
+  const links = header.locator('a:visible');
+  await expect(links).toHaveCount(mobile ? 3 : 8);
+  for (const link of await links.all()) await expect(link).toBeInViewport();
   await expect.poll(() => header.evaluate(bar =>
     [bar, ...bar.querySelectorAll('*')].some(el => [null, '::before', '::after'].some(pseudo => {
       const style = getComputedStyle(el, pseudo);
       const filter = style.getPropertyValue('backdrop-filter') || style.getPropertyValue('-webkit-backdrop-filter');
       return /blur\([1-9]/.test(filter);
     })))).toBe(true);
-  const spacing = await header.locator('nav a').evaluateAll(links => {
+  if (mobile) {
+    const summary = header.locator('.mobile-menu > summary');
+    await expect(summary).toBeInViewport();
+    await summary.click();
+    await expect(links).toHaveCount(8);
+    for (const link of await links.all()) await expect(link).toBeInViewport();
+    await summary.click();
+    await expect(links).toHaveCount(3);
+    return;
+  }
+  const spacing = await header.locator('.nav-shell > nav a').evaluateAll(links => {
     const boxes = links.map(link => link.getBoundingClientRect());
     return boxes.slice(1).map((box, index) => box.left - boxes[index].right);
   });
@@ -99,8 +112,8 @@ test('blurred header keeps navigation visible and centred between desktop action
   const geometry = await header.evaluate(bar => {
     const box = (selector: string) => bar.querySelector(selector)!.getBoundingClientRect();
     const brand = box('a.brand');
-    const nav = box('nav');
-    const actions = [box('.header-cta'), box('.language-switch')];
+    const nav = box('.nav-shell > nav');
+    const actions = [box('.header-actions > .header-cta'), box('.language-switch')];
     const middle = (rect: DOMRect) => rect.y + rect.height / 2;
     return {
       brandLeft: brand.right <= nav.left + 1,
@@ -113,6 +126,39 @@ test('blurred header keeps navigation visible and centred between desktop action
   expect(geometry).toEqual({ brandLeft: true, actionsRight: true, centred: true, aligned: true });
 });
 
+test('mobile menu dismisses on Escape, outside interaction and desktop resize', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 860, height: 800 });
+  await page.goto('/');
+  const menu = page.locator('header details.mobile-menu');
+  const summary = menu.locator('summary');
+  const links = menu.locator('nav a:visible');
+  await expect(summary).toBeVisible();
+  await summary.press('Enter');
+  await expect(links).toHaveCount(5);
+  await links.first().focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveJSProperty('open', false);
+  await expect(summary).toBeFocused();
+
+  await summary.click();
+  await expect(links).toHaveCount(5);
+  if (info.project.use.hasTouch) await page.touchscreen.tap(12, 780);
+  else await page.mouse.click(12, 780);
+  await expect(menu).toHaveJSProperty('open', false);
+  await expect(page).toHaveURL('/');
+
+  await summary.click();
+  await expect(links).toHaveCount(5);
+  await page.setViewportSize({ width: 861, height: 800 });
+  await expect(menu).toBeHidden();
+  await expect(menu).toHaveJSProperty('open', false);
+  await expect(page.locator('header a:visible')).toHaveCount(8);
+  await page.setViewportSize({ width: 860, height: 800 });
+  await expect(summary).toBeVisible();
+  await expect(page.locator('header a:visible')).toHaveCount(3);
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'enhanced navigation' : 'native navigation', () => {
     test.use({ javaScriptEnabled, reducedMotion: 'reduce' });
@@ -120,13 +166,33 @@ for (const javaScriptEnabled of [true, false]) {
     test('links reveal the destination heading below the header with reduced motion', async ({ page }) => {
       await page.goto('/en/');
       await expect(page.locator('html')).not.toHaveCSS('scroll-behavior', 'smooth');
-      const links = page.locator('header.site-header nav a, header .header-cta, #inicio a.button, #encerramento a.button');
-      await expect(links).toHaveCount(7);
-      for (const link of await links.all()) {
+      const mobile = page.viewportSize()!.width <= 860;
+      const menu = page.locator('header details.mobile-menu');
+      const summary = menu.locator('summary');
+      const links = mobile ? menu.locator('nav a')
+        : page.locator('header .nav-shell > nav a, header .header-actions > .header-cta');
+      await expect(links).toHaveCount(5);
+      const destinations = [...await links.all(), page.locator('#inicio a.button')];
+      for (const [index, link] of destinations.entries()) {
+        const inMenu = mobile && index < 5;
+        if (inMenu) {
+          await summary.click();
+          await expect(menu).toHaveJSProperty('open', true);
+          await expect(link).toBeVisible();
+        }
         const target = await link.getAttribute('href');
         expect(target).toMatch(/^#[a-z-]+$/);
-        await link.click();
+        if (inMenu && index === 0) await link.press('Enter');
+        else await link.click();
         await expect(page).toHaveURL('/en/' + target);
+        if (inMenu) {
+          if (!javaScriptEnabled) {
+            await expect(menu).toHaveJSProperty('open', true);
+            await summary.click();
+          }
+          await expect(menu).toHaveJSProperty('open', false);
+          await expect(menu.locator('nav')).toBeHidden();
+        }
         const heading = page.locator(target + ' h2').first();
         await expect(heading).toBeInViewport();
         await expect.poll(() => heading.evaluate(el => {
@@ -139,11 +205,22 @@ for (const javaScriptEnabled of [true, false]) {
     });
 
     for (const path of ['/', '/en/']) {
+      test(path + ' footer links reach engineering and governance by keyboard', async ({ page }) => {
+        await page.goto(path);
+        for (const target of ['#engenharia', '#governanca']) {
+          const link = page.locator('footer a[href="' + target + '"]');
+          await expect(link).toHaveAccessibleName(/\S/);
+          await link.press('Enter');
+          await expect(page).toHaveURL(path + target);
+          await expect(page.locator(target + ' h2').first()).toBeInViewport();
+        }
+      });
+
       test(path + ' FAQ opens and closes using mouse and keyboard', async ({ page }) => {
         await page.goto(path + '#perguntas');
         const entries = page.locator('#perguntas details');
         await expect(entries).toHaveCount(7);
-        await expect(page.locator('details[open]')).toHaveCount(0);
+        await expect(page.locator('#perguntas details[open]')).toHaveCount(0);
         for (const [i, entry] of (await entries.all()).entries()) {
           const summary = entry.locator('summary');
           const answer = entry.locator('p');
@@ -189,4 +266,33 @@ test.describe('static reading', () => {
       await checkSections(page);
     });
   }
+});
+
+test('scroll never paints the final heading before its entrance', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const heading = page.locator('#estudio h2');
+  const samples = await heading.evaluate(async node => {
+    await document.fonts.ready;
+    const parent = node.closest('[data-motion]')!;
+    const opacity = () => Number(getComputedStyle(parent).opacity) * Number(getComputedStyle(node).opacity);
+    const values = [opacity()];
+    node.scrollIntoView({ behavior:'instant', block:'center' });
+    // Sample every rendered frame from the scroll until the final paint.
+    for (let i = 0; i < 150; i++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const value = opacity();
+      values.push(value);
+      if (value === 1 && !node.getAnimations().length && parent.classList.contains('is-visible')) break;
+    }
+    return values;
+  });
+  expect(samples[0]).toBe(0);
+  expect(samples.at(-1)).toBe(1);
+  expect(samples.some((value, i) => i > 0 && value < samples[i - 1] - .001)).toBe(false);
+  await page.locator('header .brand').click();
+  await expect(page.locator('#inicio h1')).toBeInViewport();
+  await heading.evaluate(el => el.scrollIntoView({ behavior:'instant', block:'center' }));
+  await expect(heading).toHaveCSS('opacity', '1');
+  expect(await heading.evaluate(el => el.getAnimations().length)).toBe(0);
 });

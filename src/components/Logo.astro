@@ -1,8 +1,9 @@
 ---
-interface Props { large?: boolean }
-const { large = false } = Astro.props;
+interface Props { large?: boolean; plate?: boolean }
+const { large = false, plate = false } = Astro.props;
+const Tag = plate ? 'g' : 'svg';
 ---
-<svg class:list={['wordmark', { 'wordmark-large': large }]} viewBox="0 0 515 66" fill="currentColor" aria-hidden="true">
+<Tag class:list={[{ wordmark: !plate, 'wordmark-large': large }]} viewBox={plate ? undefined : '0 0 515 66'} fill="currentColor" aria-hidden="true">
   <path d="M0 66 32 0h15l32 66H64L39.5 15 15 66Z"/>
   <path d="M83 0h13v50h42l-7 16H83Z"/>
   <path d="M144 0h13v66h-13Z"/>
@@ -11,4 +12,4 @@ const { large = false } = Astro.props;
   <path fill-rule="evenodd" d="M326 0h34q17 0 17 21v24q0 21-17 21h-34q-17 0-17-21V21q0-21 17-21Zm2 16q-6 0-6 8v18q0 8 6 8h30q6 0 6-8V24q0-8-6-8Z"/>
   <path d="M386 0h43q18 0 18 21v24q0 21-18 21h-43V25h13v25h28q7 0 7-8V24q0-8-7-8h-41Z"/>
   <path d="M454 0h61v16h-61Zm0 25h61v16h-61Zm0 25h61v16h-61Z"/>
-</svg>
+</Tag>

@@ -86,14 +86,36 @@ async function header(page: Page, locale: Locale, notFound = false) {
   const copy = content[locale];
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   const bar = page.locator('header.site-header');
-  await expect(bar.locator('a')).toHaveCount(notFound ? 3 : 8);
-  await expect(bar.locator('a:visible')).toHaveCount(notFound ? 3 : 8);
+  const mobile = page.viewportSize()!.width <= 860;
+  const menu = bar.locator('details.mobile-menu');
+  await expect(bar.locator('a')).toHaveCount(notFound ? 3 : 13);
+  await expect(bar.locator('a:visible')).toHaveCount(notFound || mobile ? 3 : 8);
+  await expect(menu).toHaveCount(notFound ? 0 : 1);
   if (!notFound) {
-    const links = bar.locator('nav a');
+    const links = bar.locator('.nav-shell > nav a');
+    const targets = ['#estudio', '#solucoes', '#processo', '#perguntas'];
     expect(await links.evaluateAll(items => items.map(item => item.getAttribute('href'))))
-      .toEqual(['#estudio', '#solucoes', '#processo', '#perguntas']);
+      .toEqual(targets);
     await expect(links).toHaveText([/\S/, /\S/, /\S/, /\S/]);
-    await expect(bar.locator('a.header-cta')).toHaveAttribute('href', '#aplicacoes');
+    await expect(bar.locator('.header-actions > .header-cta')).toHaveAttribute('href', '#aplicacoes');
+    const dropdown = menu.locator('nav a');
+    expect(await dropdown.evaluateAll(items => items.map(item => item.getAttribute('href'))))
+      .toEqual([...targets, '#aplicacoes']);
+    await expect(dropdown).toHaveText([...copy.nav, copy.headerCta]);
+    await expect(menu.locator('nav .header-cta')).toHaveAttribute('href', '#aplicacoes');
+    await expect(menu).toHaveJSProperty('open', false);
+    await expect(menu.locator('nav')).toBeHidden();
+    const summary = menu.locator('summary');
+    if (mobile) {
+      await expect(summary).toBeVisible();
+      await expect(summary).toHaveAccessibleName('Menu');
+      await expect(bar.locator('.nav-shell > nav')).toBeHidden();
+      await expect(bar.locator('.header-actions > .header-cta')).toBeHidden();
+    } else {
+      await expect(menu).toBeHidden();
+      await expect(bar.locator('.nav-shell > nav a:visible')).toHaveCount(4);
+      await expect(bar.locator('.header-actions > .header-cta')).toBeVisible();
+    }
   }
   await expect(bar.locator('.brand')).toHaveAccessibleName(copy.home);
   await expect(bar.locator('.brand svg')).toBeVisible();
@@ -118,20 +140,33 @@ async function home(page: Page, locale: Locale) {
   await expect(page.locator('#inicio h1 > span:visible')).toHaveText([copy.hero.first, copy.hero.second]);
   await expect(page.locator('#inicio p.lead')).toHaveText(copy.hero.lead);
   await expect(page.locator('#inicio .atmosphere img')).toBeVisible();
+  await expect(page.locator('img')).toHaveCount(1);
   await expect(page.locator('#inicio .atmosphere canvas[aria-hidden=true]')).toBeAttached();
+  await expect(page.locator('main .atmosphere')).toHaveCount(1);
   await expect(page.locator('#inicio a.button')).toHaveAttribute('href', '#estudio');
   await expect(page.locator('#integracoes li:visible')).toHaveCount(8);
   await expect(page.locator('#estudio h2')).toBeVisible();
-  await expect(page.locator('#estudio .studio-photo img')).toBeVisible();
+  await expect(page.locator('#estudio .studio-art svg').first()).toBeVisible();
   await expect(page.locator('#processo .workflow article:visible')).toHaveCount(3);
   await expect(page.locator('#solucoes .capabilities article:visible')).toHaveCount(6);
-  await expect(page.locator('#aplicacoes h2')).toBeVisible();
-  await expect(page.locator('details')).toHaveCount(7);
+  for (const id of ['manifesto', 'engenharia', 'aplicacoes', 'governanca']) {
+    await expect(page.locator('#' + id + ' h2').first()).toBeVisible();
+  }
+  const stories = page.locator('#aplicacoes article');
+  await expect(stories).toHaveCount(3);
+  for (const story of await stories.all()) {
+    const illustration = story.locator('svg:visible').first();
+    await expect(illustration).toBeVisible();
+    expect(await illustration.evaluate(el => !!el.closest('[aria-hidden=true]'))).toBe(true);
+  }
+  await expect(page.locator('details')).toHaveCount(8);
+  await expect(page.locator('#perguntas details')).toHaveCount(7);
   await expect(page.locator('#perguntas details:not([open]) > summary:visible')).toHaveCount(7);
   await expect(page.locator('#perguntas details p')).toHaveCount(7);
   await expect(page.locator('#encerramento h2')).toBeVisible();
-  await expect(page.locator('#encerramento a.button')).toBeVisible();
-  await expect(page.locator('a.button')).toHaveCount(2);
+  await expect(page.locator('#encerramento .signature svg').first()).toBeVisible();
+  await expect(page.locator('#encerramento a, #encerramento canvas')).toHaveCount(0);
+  await expect(page.locator('a.button')).toHaveCount(1);
   for (const cta of await page.locator('a.button, a.header-cta').all()) {
     await expect(cta).toHaveText(/\S/);
     await expect(cta).not.toContainText(/[→↗↘↓↑›»]/);
@@ -192,11 +227,10 @@ for (const locale of locales) {
         await document.fonts.ready;
         return [...document.fonts].map(f => [f.family.replace(/["']/g, ''), f.status]);
       })).toEqual(expect.arrayContaining([['Inter', 'loaded'], ['Newsreader', 'loaded']]));
-      await page.evaluate(async () => Promise.all([...document.images].map(async image => {
-        image.loading = 'eager';
+      await page.locator('#inicio .atmosphere img').evaluate(async (image: HTMLImageElement) => {
         await image.decode();
         if (!image.naturalWidth) throw new Error('Undecoded image ' + image.currentSrc);
-      })));
+      });
       const logos = page.locator('#integracoes svg use');
       await expect(logos).toHaveCount(8);
       await expect.poll(() => logos.evaluateAll(items => items.every(item => {
@@ -221,6 +255,14 @@ for (const locale of locales) {
     test('keyboard skip link, brand and accessible reading order', async ({ page }) => {
       await page.goto(path);
       await audit(page);
+      if (page.viewportSize()!.width <= 860) {
+        const summary = page.locator('header .mobile-menu > summary');
+        await summary.press('Enter');
+        await expect(page.locator('header .mobile-menu nav')).toBeVisible();
+        await audit(page);
+        await summary.press('Space');
+        await expect(page.locator('header .mobile-menu nav')).toBeHidden();
+      }
       const skip = page.locator('.skip-link');
       await expect(skip).toHaveAttribute('href', '#conteudo');
       await expect(skip).toHaveAccessibleName(copy.skip);
@@ -231,11 +273,14 @@ for (const locale of locales) {
       await page.locator('#inicio a.button').press('Enter');
       await expect(page).toHaveURL(path + '#estudio');
       await expect(page.locator('#estudio h2')).toBeInViewport();
-      await expect(page.locator('header nav [aria-current=location]')).toHaveAttribute('href', '#estudio');
+      await expect(page.locator('header [aria-current=location]')).toHaveCount(2);
+      for (const nav of ['.nav-shell > nav', '.mobile-menu nav']) {
+        await expect(page.locator(nav + ' [aria-current=location]')).toHaveAttribute('href', '#estudio');
+      }
       await page.locator('header .brand').press('Enter');
       await expect(page).toHaveURL(path + '#inicio');
       await expect(page.locator('#inicio')).toBeInViewport();
-      await expect(page.locator('header nav [aria-current=location]')).toHaveCount(0);
+      await expect(page.locator('header [aria-current=location]')).toHaveCount(0);
     });
 
     test('localized 404 is accessible, excluded from indexing and links home', async ({ page }) => {

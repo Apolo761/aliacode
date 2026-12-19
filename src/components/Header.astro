@@ -5,17 +5,29 @@ import { content, sections, type Locale } from '../content/site';
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const copy = content[locale];
+const label = locale === 'en' ? 'Main' : 'Principal';
 ---
 <a class="skip-link" href="#conteudo">{copy.skip}</a>
 <header class="site-header">
   <div class="nav-shell">
     <a class="brand" href="#inicio" aria-label={copy.home}><Logo /></a>
-    <nav aria-label={locale === 'en' ? 'Main' : 'Principal'}>
+    <nav aria-label={label}>
       {sections.map((id,i) => <a href={'#'+id}>{copy.nav[i]}</a>)}
     </nav>
     <div class="header-actions">
       <a class="header-cta" href="#aplicacoes">{copy.headerCta}</a>
       <LanguageSwitch locale={locale}/>
+      <details class="mobile-menu">
+        <summary aria-label="Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M1 5h22M1 12h22M1 19h22"/><path d="m4 4 16 16M4 20 20 4"/>
+          </svg>
+        </summary>
+        <nav aria-label={label}>
+          {sections.map((id,i) => <a href={'#'+id}>{copy.nav[i]}</a>)}
+          <a class="header-cta" href="#aplicacoes">{copy.headerCta}</a>
+        </nav>
+      </details>
     </div>
   </div>
 </header>

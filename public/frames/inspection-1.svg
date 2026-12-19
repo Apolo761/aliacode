@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 500" fill="none">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#d9d9d9"/>
+      <stop offset=".018" stop-color="#575757"/>
+      <stop offset=".054" stop-color="#202020"/>
+      <stop offset=".103" stop-color="#646464"/>
+      <stop offset=".155" stop-color="#b4b4b4"/>
+      <stop offset=".186" stop-color="#e6e6e6"/>
+      <stop offset=".215" stop-color="#a6a6a6"/>
+      <stop offset=".26" stop-color="#505050"/>
+      <stop offset=".325" stop-color="#272727"/>
+      <stop offset=".36" stop-color="#161616"/>
+      <stop offset=".446" stop-color="#292929"/>
+      <stop offset=".56" stop-color="#777"/>
+      <stop offset=".6" stop-color="#ababab"/>
+      <stop offset=".613" stop-color="#ececec"/>
+      <stop offset=".619" stop-color="#969696"/>
+      <stop offset=".647" stop-color="#666"/>
+      <stop offset=".738" stop-color="#191919"/>
+      <stop offset=".795" stop-color="#333"/>
+      <stop offset=".838" stop-color="#131313"/>
+      <stop offset=".905" stop-color="#4a4a4a"/>
+      <stop offset=".94" stop-color="#8c8c8c"/>
+      <stop offset=".968" stop-color="#303030"/>
+      <stop offset=".99" stop-color="#111"/>
+      <stop offset="1" stop-color="#a5a5a5"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1=".03" x2=".96" y2=".38">
+      <stop stop-color="#c1c1c1"/>
+      <stop offset=".13" stop-color="#3e3e3e"/>
+      <stop offset=".26" stop-color="#f1f1ef"/>
+      <stop offset=".45" stop-color="#929292"/>
+      <stop offset=".62" stop-color="#262626"/>
+      <stop offset=".72" stop-color="#626262"/>
+      <stop offset=".88" stop-color="#e9e9e9"/>
+      <stop offset="1" stop-color="#2e2e2e"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".05" y1=".16" x2=".94" y2=".8">
+      <stop stop-color="#999"/>
+      <stop offset=".18" stop-color="#dedede"/>
+      <stop offset=".44" stop-color="#777"/>
+      <stop offset=".56" stop-color="#b0b0b0"/>
+      <stop offset=".79" stop-color="#dedede"/>
+      <stop offset="1" stop-color="#636363"/>
+    </linearGradient>
+    <linearGradient id="channel" x2=".86" y2=".32">
+      <stop stop-color="#161616"/>
+      <stop offset=".27" stop-color="#808080"/>
+      <stop offset=".44" stop-color="#171717"/>
+      <stop offset=".47" stop-color="#494949"/>
+      <stop offset=".52" stop-color="#262626"/>
+      <stop offset=".71" stop-color="#0a0a0a"/>
+      <stop offset=".95" stop-color="#535353"/>
+      <stop offset="1" stop-color="#161616"/>
+    </linearGradient>
+    <radialGradient id="chrome" cx=".37" cy=".2" r=".83">
+      <stop stop-color="#eee"/>
+      <stop offset=".14" stop-color="#bcbcbc"/>
+      <stop offset=".29" stop-color="#878787"/>
+      <stop offset=".435" stop-color="#303030"/>
+      <stop offset=".5" stop-color="#101010"/>
+      <stop offset=".6" stop-color="#252525"/>
+      <stop offset=".74" stop-color="#747474"/>
+      <stop offset=".88" stop-color="#292929"/>
+      <stop offset=".97" stop-color="#0e0e0e"/>
+      <stop offset="1" stop-color="#535353"/>
+    </radialGradient>
+    <pattern id="hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M.6 0V3.2" stroke="#080808" stroke-width=".72"/>
+    </pattern>
+    <pattern id="grain" width="4" height="7" patternUnits="userSpaceOnUse">
+      <path d="M.5 0V7M2.5 0V7" stroke="#090909" stroke-width=".45"/>
+      <path d="M1.3 0V7" stroke="#efefef" stroke-width=".28"/>
+    </pattern>
+    <clipPath id="aperture">
+      <path clip-rule="evenodd" d="M0 0H720V500H0Z M294.31 248a96 57.6 0 0 1 131.38 0a96 57.6 0 0 1-131.38 0Z"/>
+    </clipPath>
+    <clipPath id="race">
+      <ellipse cx="360" cy="206" rx="234" ry="140.4"/>
+    </clipPath>
+    <clipPath id="bore">
+      <ellipse cx="360" cy="206" rx="96" ry="57.6"/>
+    </clipPath>
+    <clipPath id="faces">
+      <path clip-rule="evenodd" d="M-272 0a272 272 0 1 0 544 0a272 272 0 1 0-544 0Z M-234 0a234 234 0 1 0 468 0a234 234 0 1 0-468 0Z M-126 0a126 126 0 1 0 252 0a126 126 0 1 0-252 0Z M-96 0a96 96 0 1 0 192 0a96 96 0 1 0-192 0Z"/>
+    </clipPath>
+    <path id="barrel" d="M80 212a280 168 0 0 0 560 0v72a280 168 0 0 1-560 0Z"/>
+    <path id="lathe" d="M80 212a280 168 0 0 0 560 0"/>
+    <g id="turns" stroke-width=".7">
+      <use xlink:href="#lathe" stroke="#111"/>
+      <use xlink:href="#lathe" y="1.3" stroke="#efefef" opacity=".68"/>
+      <use xlink:href="#lathe" y="3.5" stroke="#101010"/>
+      <use xlink:href="#lathe" y="5" stroke="#ddd" opacity=".52"/>
+    </g>
+    <g id="ball">
+      <circle r="44" fill="url(#chrome)" stroke="#111" stroke-width="1.2"/>
+      <path d="M-43.5 0A43.5 43.5 0 0 1 42-11C39-24 18-22 3-19S-40-6-43.5 0Z" fill="url(#hatch)" opacity=".68"/>
+      <path d="M-43 1Q-22-13 3-16Q26-19 43-9L44-4C29-10 23-8 6-7S-32-1-43 5Z" fill="#101010" opacity=".83"/>
+      <path d="M-39-11C-32-30-11-44 7-40Q-17-34-27-17Z M18-35Q32-31 37-19L26-23Z" fill="#f1f1ef"/>
+      <path d="M-41-7Q-6-26 38-16M-10-41Q-34-36-41-15" stroke="#f1f1ef" stroke-width=".85"/>
+      <path d="M-43 7Q-17 20 6 16T43 6A43.5 43.5 0 0 1-43 7Z" fill="url(#hatch)"/>
+      <path d="M-42 9C-32 27-6 38 19 32M-40 14Q-22 42 11 38M-32 27Q-17 44 8 41" stroke="#111" stroke-width=".75"/>
+      <path d="M-42 4Q-14 8 5 3T43 0M-39 19Q-24 42 4 42" stroke="#e5e5e5" stroke-width=".7" opacity=".72"/>
+      <path d="M30 22Q38 14 42 5Q41 16 32 26Z" fill="#c4c4c4"/>
+      <path d="M-43 4A43.3 43.3 0 0 1 35-25" stroke="#e8e8e8" stroke-width=".9"/>
+    </g>
+    <g id="spacer">
+      <path d="M-37-214Q0-223 37-214C3-197 6-161 21-145Q0-139-21-145C-6-161-3-197-37-214Z" fill="url(#steel)" stroke="#151515" stroke-width="2"/>
+      <path d="M-26-213Q0-218 26-213M-14-148Q0-144 14-148" stroke="#ddd"/>
+      <path d="M-24-210Q-8-195-9-178M24-210Q8-195 9-178" stroke="#101010" stroke-width="1.8"/>
+      <circle cy="-180" r="8.5" fill="url(#bevel)" stroke="#0a0a0a" stroke-width="1.6"/>
+      <circle cy="-180" r="5.5" fill="url(#chrome)" stroke="#ccc"/>
+    </g>
+    <g id="cage">
+      <use xlink:href="#spacer" transform="rotate(-72)"/>
+      <use xlink:href="#spacer" transform="rotate(-36)"/>
+      <use xlink:href="#spacer"/>
+      <use xlink:href="#spacer" transform="rotate(36)"/>
+      <use xlink:href="#spacer" transform="rotate(72)"/>
+    </g>
+    <g id="glint">
+      <path d="M0 0L-92-290H92Z" fill="#f1f1ef" opacity=".18"/>
+      <path d="M0 0L-54-290H41Z" fill="#f1f1ef" opacity=".34"/>
+      <path d="M0 0L-24-290H-2Z" fill="#f1f1ef" opacity=".74"/>
+      <path d="M0 0L36-290H54Z" fill="#fff" opacity=".48"/>
+      <path d="M0 0L98-290H160Z" fill="#1a1a1a" opacity=".15"/>
+    </g>
+  </defs>
+
+  <g clip-path="url(#aperture)">
+    <path d="M80 284a280 168 0 0 0 560 0l-8 6a272 163.2 0 0 1-544 0Z" fill="url(#bevel)" stroke="#aaa" stroke-width=".9"/>
+    <use xlink:href="#barrel" fill="url(#steel)" stroke="#b5b5b5" stroke-width=".85"/>
+    <use xlink:href="#barrel" fill="url(#grain)" opacity=".83"/>
+    <use xlink:href="#barrel" fill="url(#hatch)" opacity=".26"/>
+    <g opacity=".65">
+      <use xlink:href="#turns" y="3"/>
+      <use xlink:href="#turns" y="10"/>
+      <use xlink:href="#turns" y="57"/>
+      <use xlink:href="#turns" y="64"/>
+    </g>
+    <path d="M80 233a280 168 0 0 0 560 0v29a280 168 0 0 1-560 0Z" fill="url(#hatch)" opacity=".52"/>
+    <g stroke-width=".65">
+      <use xlink:href="#lathe" y="21" stroke="#141414"/>
+      <use xlink:href="#lathe" y="22" stroke="#bababa"/>
+      <use xlink:href="#lathe" y="49" stroke="#141414"/>
+      <use xlink:href="#lathe" y="50" stroke="#ccc"/>
+    </g>
+    <ellipse cx="360" cy="212" rx="280" ry="168" stroke="#e2e2e2" stroke-width="1.2" fill="url(#bevel)"/>
+    <ellipse cx="360" cy="210" rx="277" ry="166.2" stroke="#262626" stroke-width=".75"/>
+    <g clip-path="url(#race)">
+      <ellipse cx="360" cy="206" rx="234" ry="140.4" fill="url(#bevel)"/>
+      <ellipse cx="360" cy="211" rx="228" ry="136.8" fill="url(#steel)" stroke="#141414" stroke-width="1.3"/>
+      <ellipse cx="360" cy="211" rx="228" ry="136.8" fill="url(#hatch)" opacity=".83"/>
+      <ellipse cx="360" cy="216" rx="228" ry="136.8" stroke="#d9d9d9" stroke-width=".8"/>
+      <ellipse cx="360" cy="219" rx="228" ry="136.8" stroke="#1b1b1b"/>
+      <ellipse cx="360" cy="226" rx="228" ry="136.8" fill="url(#channel)" stroke="#bdbdbd" stroke-width="1.2"/>
+      <ellipse cx="360" cy="230" rx="228" ry="136.8" stroke="#0c0c0c" stroke-width="2"/>
+      <ellipse cx="360" cy="252" rx="232" ry="139.2" fill="#0d0d0d" stroke="#595959" stroke-width="1.2"/>
+      <ellipse cx="360" cy="279" rx="228" ry="136.8" fill="#191919" stroke="#a6a6a6" stroke-width=".8"/>
+      <use xlink:href="#cage" transform="translate(360 235) scale(1 .6)"/>
+      <use xlink:href="#ball" x="304.38" y="145.29"/>
+      <use xlink:href="#ball" x="415.62" y="145.29"/>
+      <use xlink:href="#ball" x="214.38" y="184.52"/>
+      <use xlink:href="#ball" x="505.62" y="184.52"/>
+      <path d="M228 211a132 79.2 0 0 1 264 0v74a132 79.2 0 0 1-264 0Z" fill="url(#steel)" stroke="#222" stroke-width="1.6"/>
+      <path d="M228 211a132 79.2 0 0 0 264 0v74a132 79.2 0 0 1-264 0Z" fill="url(#grain)"/>
+      <ellipse cx="360" cy="236" rx="132" ry="79.2" fill="url(#channel)" stroke="#777"/>
+      <ellipse cx="360" cy="229" rx="132" ry="79.2" stroke="#171717" stroke-width="3"/>
+      <ellipse cx="360" cy="227" rx="132" ry="79.2" stroke="#ddd" stroke-width=".8"/>
+      <ellipse cx="360" cy="217" rx="132" ry="79.2" stroke="#333"/>
+      <ellipse cx="360" cy="211" rx="132" ry="79.2" fill="url(#bevel)" stroke="#eee"/>
+      <use xlink:href="#cage" transform="translate(360 235) scale(1 -.6)"/>
+      <use xlink:href="#ball" x="180" y="248"/>
+      <use xlink:href="#ball" x="540" y="248"/>
+      <use xlink:href="#ball" x="214.38" y="311.48"/>
+      <use xlink:href="#ball" x="505.62" y="311.48"/>
+      <use xlink:href="#ball" x="304.38" y="350.71"/>
+      <use xlink:href="#ball" x="415.62" y="350.71"/>
+    </g>
+    <g clip-path="url(#bore)">
+      <ellipse cx="360" cy="206" rx="96" ry="57.6" fill="url(#bevel)"/>
+      <ellipse cx="360" cy="211" rx="90" ry="54" fill="url(#steel)" stroke="#222"/>
+      <ellipse cx="360" cy="211" rx="90" ry="54" fill="url(#grain)"/>
+      <ellipse cx="360" cy="211" rx="90" ry="54" fill="url(#hatch)" opacity=".7"/>
+      <g stroke-width=".8">
+        <ellipse cx="360" cy="216" rx="90" ry="54" stroke="#111"/>
+        <ellipse cx="360" cy="218" rx="90" ry="54" stroke="#ccc"/>
+        <ellipse cx="360" cy="221" rx="90" ry="54" stroke="#111"/>
+        <ellipse cx="360" cy="267" rx="90" ry="54" stroke="#111"/>
+        <ellipse cx="360" cy="271" rx="90" ry="54" stroke="#aaa"/>
+        <ellipse cx="360" cy="274" rx="90" ry="54" stroke="#111"/>
+      </g>
+      <ellipse cx="360" cy="285" rx="90" ry="54" fill="url(#bevel)" stroke="#c3c3c3"/>
+    </g>
+    <g transform="translate(360 206) scale(1 .6)">
+      <g clip-path="url(#faces)">
+        <rect x="-272" y="-272" width="544" height="544" fill="url(#face)"/>
+        <use xlink:href="#glint" transform="rotate(-52)"/>
+        <use xlink:href="#glint" transform="rotate(24)"/>
+        <use xlink:href="#glint" transform="rotate(118)"/>
+        <use xlink:href="#glint" transform="rotate(205)"/>
+        <use xlink:href="#glint" transform="rotate(264)" opacity=".6"/>
+        <rect x="-272" y="-272" width="544" height="544" fill="url(#hatch)" opacity=".58"/>
+        <g stroke="#151515" opacity=".74" stroke-width=".8">
+          <circle r="99"/><circle r="103"/><circle r="105"/>
+          <circle r="111" stroke-dasharray="71 11 142 30 45 65"/>
+          <circle r="115" stroke-dasharray="185 45 75 129"/>
+          <circle r="121"/><circle r="124"/>
+          <circle r="237"/><circle r="241"/><circle r="244"/>
+          <circle r="248" stroke-dasharray="231 42 75 20 60 24"/>
+          <circle r="253" stroke-dasharray="82 25 109 61 129 108"/>
+          <circle r="258" stroke-dasharray="349 45 35 67 150 17"/>
+          <circle r="263"/><circle r="265"/><circle r="269"/>
+        </g>
+        <g stroke="#f1f1ef">
+          <circle r="100"/><circle r="108"/><circle r="120"/>
+          <circle r="238"/><circle r="242"/><circle r="245"/>
+          <circle r="259"/><circle r="262"/><circle r="267"/>
+        </g>
+      </g>
+      <g stroke="#f1f1ef" stroke-width="1.6">
+        <circle r="272"/><circle r="234"/><circle r="126"/><circle r="96"/>
+      </g>
+      <g stroke="#1d1d1d" stroke-width=".95">
+        <circle r="270.5"/><circle r="235.5"/><circle r="125"/><circle r="97.5"/>
+      </g>
+    </g>
+    <path d="M580 302L576 300L575 296L571 297L568 292L573 294L577 293L579 297L585 298" fill="#151515" stroke="#272727" stroke-width=".7"/>
+    <path d="M579 302L575 301L574 297L570 298L567 292M577 293L579 297L583 297" stroke="#f1f1ef" stroke-width="1.15"/>
+    <path d="M571 296L565 295L561 291M575 294L572 290" stroke="#262626" stroke-width=".9"/>
+  </g>
+</svg>

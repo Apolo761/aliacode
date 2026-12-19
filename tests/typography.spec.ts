@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // VPS: TYPOGRAPHY=1 npm run test:e2e -- tests/typography.spec.ts --project=desktop --workers=1
 // Add TYPOGRAPHY_SHOTS=1 to keep the full home and error pages.
 const screens = [
-  [320, 640], [390, 844], [768, 1024], [921, 720], [1366, 768], [1920, 1080],
+  [320, 640], [390, 844], [768, 1024], [860, 720], [861, 720], [921, 720], [1366, 768], [1920, 1080],
 ] as const;
 // 1366 × 768 physical pixels at 200% browser zoom. CSS media queries must
 // reflow at 683 CSS pixels, which a transform on the page would bypass.
@@ -34,9 +34,11 @@ async function inspect() {
   }
 
   // Both headline lines are ordinary text. The atmospheric image and ASCII
-  // canvas are intentionally behind them. The studio photo needs its own space.
-  const root = document.body;
-  const obstacles = [...root.querySelectorAll<HTMLElement>(control + ', .studio-photo img')]
+  // canvas are intentionally behind them. The studio artwork needs its own space.
+  // The open dropdown intentionally overlays the hero. Inspect its header
+  // separately, keeping all page checks for the closed state.
+  const root = document.querySelector('header .mobile-menu[open]')?.closest('header') ?? document.body;
+  const obstacles = [...root.querySelectorAll<HTMLElement>(control + ', .studio-art')]
     .filter(el => !el.closest(excluded) && el.clientWidth && getComputedStyle(el).visibility === 'visible')
     .map(el => ({ el, rect: el.getBoundingClientRect() }));
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -132,26 +134,40 @@ if (process.env.TYPOGRAPHY === '1') {
             for (const [width, height] of profile.screens) {
               await page.setViewportSize({ width, height });
               const name = [lang, profile.name, route, width].join('-');
+              const mobile = width <= 860;
               const common = ['header .brand', 'header a[lang="pt-BR"]', 'header a[lang="en"]', 'main h1'];
               const sections = route === 'home'
-                ? ['header a.header-cta', '#inicio .atmosphere img', '#inicio p.lead', '#inicio a.button[href="#estudio"]',
-                  '#estudio h2', '#estudio .studio-photo img', '#solucoes .capabilities', '#processo .workflow',
-                  '#aplicacoes h2', '#perguntas h2', '#encerramento h2', '#encerramento a.button',
+                ? [mobile ? 'header .mobile-menu > summary' : 'header .header-actions > .header-cta',
+                  '#inicio .atmosphere img', '#inicio p.lead', '#inicio a.button[href="#estudio"]',
+                  '#manifesto h2', '#estudio h2', '#estudio .studio-art', '#solucoes .capabilities',
+                  '#engenharia h2', '#aplicacoes h2', '#processo .workflow', '#governanca h2',
+                  '#perguntas h2', '#encerramento h2', '#encerramento .signature',
                   'footer .footer-company']
                 : ['.not-found .lead', '.not-found a.button'];
               for (const selector of [...common, ...sections]) {
                 await expect(page.locator(selector), name + ' ' + selector).toBeVisible();
               }
               if (route === 'home') {
-                await expect(page.locator('header.site-header a:visible')).toHaveCount(8);
+                await expect(page.locator('header.site-header a:visible')).toHaveCount(mobile ? 3 : 8);
                 await expect(page.locator('#inicio h1 > span:visible')).toHaveCount(2);
                 await expect(page.locator('#integracoes li:visible')).toHaveCount(8);
                 await expect(page.locator('#processo .workflow article:visible')).toHaveCount(3);
                 await expect(page.locator('#solucoes .capabilities article:visible')).toHaveCount(6);
+                await expect(page.locator('#aplicacoes article:has(svg:visible)')).toHaveCount(3);
                 await expect(page.locator('#perguntas details > summary:visible')).toHaveCount(7);
               }
               for (const issue of await page.evaluate(inspect)) failures.add(name + ' ' + issue);
               if (route === 'home') {
+                if (mobile) {
+                  const summary = page.locator('header .mobile-menu > summary');
+                  await summary.click();
+                  await expect(page.locator('header .mobile-menu nav a:visible')).toHaveCount(5);
+                  await expect(page.locator('header .mobile-menu a.header-cta')).toBeVisible();
+                  await expect(page.locator('header.site-header a:visible')).toHaveCount(8);
+                  for (const issue of await page.evaluate(inspect)) failures.add(name + ' menu ' + issue);
+                  await summary.click();
+                  await expect(page.locator('header .mobile-menu nav')).toBeHidden();
+                }
                 const first = page.locator('#perguntas details').first();
                 await first.evaluate((entry: HTMLDetailsElement) => { entry.open = true; });
                 await expect(first.locator('p')).toBeVisible();

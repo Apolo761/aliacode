@@ -6,25 +6,26 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 A abertura usa um retrato criado com IA. Uma camada de caracteres acompanha as áreas claras da imagem e reage ao movimento do mouse. A animação para após a entrada ou quando o ponteiro fica parado. Com movimento reduzido, os caracteres são estáticos. Sem JavaScript ou Canvas, permanecem o retrato e todo o conteúdo em HTML.
 
-O cabeçalho translúcido mantém a marca à esquerda, a navegação no centro e o link de aplicações e a troca de idioma à direita. Em telas estreitas a navegação ocupa a linha de baixo.
+O cabeçalho translúcido mantém a marca à esquerda, a navegação no centro e o link de aplicações e a troca de idioma à direita. Em telas de até 860 px, o menu hambúrguer reúne os links e o atalho para as aplicações. O idioma continua visível no cabeçalho. O menu usa HTML nativo e funciona mesmo sem JavaScript.
 
-A apresentação do estúdio explica o desenvolvimento sob medida. As seis soluções e as três etapas de um projeto têm ilustrações que se animam ao entrar na tela. A ligação para reagendar uma entrega é um exemplo de uso. O FAQ traz sete perguntas recolhidas, cada uma com um controle nativo que funciona por clique, toque ou teclado mesmo sem JavaScript. As animações respeitam a preferência por movimento reduzido.
+O manifesto e a apresentação do estúdio explicam como a AliaCode escolhe a tecnologia para cada projeto. A página traz seis soluções, um fluxo de decisão, exemplos de voz, inspeção e logística, as etapas de desenvolvimento, integrações e critérios de governança. Os exemplos ilustram aplicações possíveis. O FAQ traz sete perguntas recolhidas, cada uma com um controle nativo que funciona por clique, toque ou teclado mesmo sem JavaScript. As animações respeitam a preferência por movimento reduzido.
 
 A página serve localmente Inter, [Newsreader](https://fonts.google.com/specimen/Newsreader) e os símbolos do [Simple Icons](https://simpleicons.org/). As licenças acompanham os arquivos em `public/fonts/` e `public/integrations/`.
 
 As versões compactas das fontes cobrem os dois idiomas. O navegador busca os arquivos originais se precisar de caracteres adicionais. Para atualizar as versões compactas, execute `python3 scripts/subset-fonts.py` na VPS com as versões de FontTools e Brotli indicadas no script. Atualize os nomes gerados em `Layout.astro`, `global.css` e `scripts/check-dist.mjs`. O build agrupa os oito símbolos de integração em um SVG e inclui no nome um hash do conteúdo para manter o cache válido.
 
-O estúdio reutiliza uma imagem do acervo do site. Os demais arquivos de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
+A apresentação do estúdio, os exemplos e o encerramento usam ilustrações vetoriais. As fotografias de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
 
 ## Arquivos principais
 
 | Conteúdo | Arquivos |
 | --- | --- |
 | Textos e metadados | [site.ts](src/content/site.ts), [narrative.ts](src/content/narrative.ts), [Layout.astro](src/layouts/Layout.astro) |
-| Abertura e encerramento | [Hero.astro](src/components/Hero.astro), [Atmosphere.astro](src/components/Atmosphere.astro) |
+| Abertura e encerramento | [Hero.astro](src/components/Hero.astro), [Atmosphere.astro](src/components/Atmosphere.astro), [Signature.astro](src/components/Signature.astro) |
 | Cabeçalho e etapas de desenvolvimento | [Header.astro](src/components/Header.astro), [Workflow.astro](src/components/Workflow.astro) |
 | Soluções ilustradas | [Capabilities.astro](src/components/Capabilities.astro) |
-| Página, aplicação de voz e FAQ | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
+| Estúdio, engenharia e aplicações | [StudioArt.astro](src/components/StudioArt.astro), [Engineering.astro](src/components/Engineering.astro), [Applications.astro](src/components/Applications.astro) |
+| Página, governança e FAQ | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
 | Publicação | [Cabeçalhos](public/_headers), [roteamento](public/_routes.json), [validações](scripts/check-dist.mjs) |
 
 ## Validação na nuvem
