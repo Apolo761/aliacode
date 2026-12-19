@@ -8,15 +8,12 @@ import Workflow from './Workflow.astro';
 import Capabilities from './Capabilities.astro';
 import { company, content, type Locale } from '../content/site';
 import { narrative } from '../content/narrative';
+import { integrations, spriteUrl } from '../lib/integrations';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = content[locale];
 const { faq } = narrative[locale];
-const integrations = [
-  ['whatsapp', 'WhatsApp'], ['stripe','stripe'], ['hubspot','HubSpot'], ['github','GitHub'],
-  ['notion','Notion'], ['shopify','shopify'], ['googlesheets','Google Sheets'], ['zapier','Zapier'],
-];
 const footer = [
   [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]]],
   [['estudio', c.studio[0]], ['processo', c.process[0]], ['aplicacoes', c.applications[0]]],
@@ -33,7 +30,9 @@ const footer = [
       <ul>
         {integrations.map(([slug,name]) =>
           <li class={slug} data-motion>
-            <img loading="lazy" src={'/integrations/'+slug+'.svg'} width="28" height="28" alt=""/>
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={spriteUrl + '#' + slug}/>
+            </svg>
             {name}
           </li>
         )}
@@ -50,7 +49,7 @@ const footer = [
         </div>
         <picture class="studio-photo" data-motion>
           <source srcset="/frames/studio-1.avif" type="image/avif"/>
-          <img loading="lazy" decoding="async" src="/frames/studio-1.webp" width="840" height="1050" alt=""/>
+          <img loading="lazy" fetchpriority="low" decoding="async" src="/frames/studio-1.webp" width="840" height="1050" alt=""/>
         </picture>
       </div>
     </section>
@@ -154,6 +153,8 @@ const footer = [
 </Layout>
 
 <script>
+  import '../lib/navigation';
+
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const enter = new IntersectionObserver(entries => {
       for (const { isIntersecting, target } of entries) {

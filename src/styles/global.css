@@ -1,11 +1,24 @@
 @font-face {
   font-family: Inter;
-  src: url('/fonts/inter-v3.woff2') format('woff2');
+  src: url('/fonts/inter-d3a6684fa201.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: Newsreader;
+  src: url('/fonts/newsreader-ef3883eb0767.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+/* Keep the original Latin faces available on demand for extra characters. */
+@font-face {
+  font-family: InterExtended;
+  src: url('/fonts/inter-v3.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: NewsreaderExtended;
   src: url('/fonts/newsreader-1.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
@@ -16,8 +29,8 @@
   --white: #f4f4f4;
   --muted: #a1a1a1;
   --line: #242424;
-  --sans: Inter, Arial, sans-serif;
-  --display: Newsreader, Georgia, serif;
+  --sans: Inter, InterExtended, Arial, sans-serif;
+  --display: Newsreader, NewsreaderExtended, Georgia, serif;
   --space: clamp(72px, 8.4vw, 124px);
   font: 16px/1.5 var(--sans);
   color: var(--white);
@@ -213,7 +226,7 @@ svg, img { display: block; }
   font-weight: 650;
   font-size: clamp(17px, 1.8vw, 26px);
 }
-.integrations li img { width: 1.12em; height: auto; filter: invert(68%); }
+.integrations li svg { width: 1.12em; height: 1.12em; fill: #adadad; }
 .integrations .shopify { font-style: italic; font-weight: 800; }
 .integrations .stripe { font-weight: 790; letter-spacing: -.065em; }
 .integrations .googlesheets { font-size: clamp(16px, 1.5vw, 23px); font-weight: 550; }

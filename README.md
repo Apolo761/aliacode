@@ -12,6 +12,8 @@ A apresentação do estúdio explica o desenvolvimento sob medida. As seis solu�
 
 A página serve localmente Inter, [Newsreader](https://fonts.google.com/specimen/Newsreader) e os símbolos do [Simple Icons](https://simpleicons.org/). As licenças acompanham os arquivos em `public/fonts/` e `public/integrations/`.
 
+As versões compactas das fontes cobrem os dois idiomas. O navegador busca os arquivos originais se precisar de caracteres adicionais. Para atualizar as versões compactas, execute `python3 scripts/subset-fonts.py` na VPS com as versões de FontTools e Brotli indicadas no script. Atualize os nomes gerados em `Layout.astro`, `global.css` e `scripts/check-dist.mjs`. O build agrupa os oito símbolos de integração em um SVG e inclui no nome um hash do conteúdo para manter o cache válido.
+
 O estúdio reutiliza uma imagem do acervo do site. Os demais arquivos de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
 
 ## Arquivos principais
@@ -46,7 +48,9 @@ export BASE_URL="https://<id-do-preview>.aliacode.pages.dev"
 npx playwright install --with-deps firefox webkit
 CROSS_BROWSER=true npm run test:e2e -- --workers=1
 TYPOGRAPHY=1 npm run test:e2e -- tests/typography.spec.ts --project=desktop --workers=1
-SAMPLES=3 npm run --silent measure > medidas.json
+SAMPLES=3 npm run --silent measure > antes.json
+# Depois da alteração, repita a medição no mesmo ambiente.
+BASELINE_FILE=antes.json SAMPLES=3 npm run --silent measure > depois.json
 ```
 
 O script mede carregamentos com cache frio, deslocamento visual, bytes e tempo de resposta da foto de abertura. Compare versões sob as mesmas condições. Os resultados de um navegador de teste não substituem dados de visitantes. Para refazer as imagens sociais em `public/share/`, use `node scripts/covers.mjs` com `BASE_URL` apontando para o endereço de loopback do preview na VPS, confira as duas imagens e compile novamente.

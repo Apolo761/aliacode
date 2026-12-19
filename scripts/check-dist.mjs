@@ -22,9 +22,11 @@ assert.match(headers, /frame-ancestors 'none'/);
 for (const prefix of ['/_astro/', '/fonts/', '/frames/', '/ai/']) {
   assert.ok(headers.includes(prefix + '*\n  Cache-Control: public, max-age=31536000, immutable'), prefix + ' should be immutable');
 }
-const fonts = [['inter-v3.woff2', 32_000], ['newsreader-1.woff2', 25_000]];
+const fonts = [['inter-d3a6684fa201.woff2', 21_000], ['newsreader-ef3883eb0767.woff2', 16_000]];
 for (const [name, maximum] of fonts) {
-  const size = await bytes('fonts/' + name);
+  const data = await readFile(join('dist', 'fonts', name));
+  const size = data.byteLength;
+  assert.ok(name.endsWith('-' + createHash('sha256').update(data).digest('hex').slice(0, 12) + '.woff2'));
   assert.ok(size > 0 && size < maximum, name + ' exceeds its Latin subset budget');
 }
 const sitemap = await read('sitemap.xml');
@@ -144,8 +146,13 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   assert.doesNotMatch(hero, /class="(?:overture|lettering|wordmark)\b/);
   assert.match(hero, /<a\b[^>]*href="#estudio"/);
   checkAtmosphere(hero, true);
+  const priorityImages = html.match(/<link\b[^>]*\bas="image"[^>]*>/g) ?? [];
+  assert.equal(priorityImages.length, 1);
+  assert.match(priorityImages[0], /href="\/frames\/presence-1\.avif"/);
+  assert.match(priorityImages[0], /type="image\/avif"/);
   checkAtmosphere(section(html, 'encerramento'), false);
-  assert.equal(html.match(/fetchpriority="high"/g)?.length, 1);
+  assert.match(priorityImages[0], /fetchpriority="high"/);
+  assert.equal(html.match(/<img\b[^>]*fetchpriority="high"/g)?.length, 1);
   assert.equal(html.match(/<canvas\b/g)?.length, 2);
   const preloads = html.match(/<link\b[^>]*\sas="font"[^>]*>/g) ?? [];
   assert.equal(preloads.length, fonts.length);
@@ -155,6 +162,12 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   }
   assert.doesNotMatch(html, /<(?:form|input|textarea|button|select|dialog|video|iframe)\b|role="(?:button|switch|tab|checkbox|radio)"|data-metric|data-create|data-download|data-run/);
   assert.equal(section(html, 'integracoes').match(/<li\b/g)?.length, 8);
+  const icons = [...section(html, 'integracoes').matchAll(/<use\b[^>]*href="(\/integrations\/marks-[a-f0-9]+\.svg)#([a-z]+)"/g)];
+  assert.equal(new Set(icons.map(match => match[1])).size, 1, 'All logos share one SVG');
+  assert.equal(new Set(icons.map(match => match[2])).size, 8);
+  const sprite = await read(icons[0][1].slice(1));
+  for (const [, , id] of icons) assert.ok(sprite.includes('<symbol id="' + id + '"'));
+  assert.ok(headers.includes('/integrations/marks-*\n  Cache-Control: public, max-age=31536000, immutable'));
   await checkStudio(section(html, 'estudio'));
   assert.equal(section(html, 'processo').match(/<article\b/g)?.length, 3);
   assert.equal(section(html, 'solucoes').match(/<article\b/g)?.length, 6);
@@ -167,7 +180,7 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const modules = scripts.filter(attributes => !/type="application\/(ld\+)?json"/.test(attributes));
   assert.ok(modules.length && modules.every(attributes => /src="\/_astro\//.test(attributes)), 'Inline scripts would be blocked by CSP');
   const critical = await criticalBytes(path, html);
-  assert.ok(critical < 90_000, 'Initial HTML/CSS/JS and fonts exceed 90 KB: ' + critical);
+  assert.ok(critical < 58_000, 'Initial HTML/CSS/JS and fonts exceed 58 KB: ' + critical);
   const social = html.match(/property="og:image" content="https:\/\/aliacode\.com\/([^"]+)"/)?.[1];
   const coverPath = prefix ? 'share/en.jpg' : 'share/pt.jpg';
   const cover = await readFile(join('dist', coverPath));

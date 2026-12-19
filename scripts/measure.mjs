@@ -6,10 +6,13 @@
  *
  * Chromium sem throttling, um contexto novo por amostra, em série. Mede a
  * abertura até 1 s após load, fontes e foto principal prontas.
- * heroResponseMs mede o fim da resposta da foto desde o início da navegação.
+ * ttfbMs, heroStartMs e heroResponseMs partem do início da navegação.
+ * renderBlocking* conta apenas os recursos marcados como bloqueantes pelo
+ * Chromium, exclui o próprio documento e vale null se o campo não existir.
  * bodyBytes inclui o HTML e os corpos HTTP codificados, sem cabeçalhos.
  * jsDecodedBytes soma JS externo descomprimido e executável inline no HTML.
  * As medidas com prefixo full incluem a rolagem até o encerramento.
+ * longTaskMs e fullLongTaskMs somam a duração integral das tarefas longas.
  * A saída não inclui URLs, mensagens de console, cabeçalhos ou conteúdo da página.
  */
 import { readFile } from 'node:fs/promises';
@@ -29,12 +32,17 @@ if (process.env.BASELINE_FILE && !Array.isArray(baseline?.cases)) {
 
 function observe() {
   const marks = { lcpMs: null, cls: 0, longTaskMs: 0 };
-  window.labMarks = marks;
+  const flush = [];
+  window.readLabMarks = () => {
+    for (const drain of flush) drain();
+    return marks;
+  };
   let start = 0, last = 0, score = 0;
   function watch(type, update) {
     if (!PerformanceObserver.supportedEntryTypes.includes(type)) return;
     const observer = new PerformanceObserver(list => list.getEntries().forEach(update));
     observer.observe({ type, buffered: true });
+    flush.push(() => observer.takeRecords().forEach(update));
   }
   watch('largest-contentful-paint', entry => { marks.lcpMs = entry.startTime; });
   watch('longtask', entry => { marks.longTaskMs += entry.duration; });
@@ -51,15 +59,24 @@ function observe() {
 }
 
 function capture() {
-  const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
+  const navigation = performance.getEntriesByType('navigation');
+  const resources = performance.getEntriesByType('resource');
+  const entries = [...navigation, ...resources];
+  const blocking = 'renderBlockingStatus' in PerformanceResourceTiming.prototype
+    ? resources.filter(e => e.renderBlockingStatus === 'blocking') : null;
   const hero = document.querySelector('.hero .atmosphere img').currentSrc;
+  const photo = resources.find(e => e.name === hero);
   const scripts = entries.filter(e => e.initiatorType === 'script' || /\.m?js$/.test(new URL(e.name).pathname));
   const images = entries.filter(e => e.initiatorType === 'img' || /\.(avif|webp|png|jpe?g|svg)$/.test(new URL(e.name).pathname));
   const inline = [...document.scripts].filter(s => !s.src && (!s.type || /^(module|text\/javascript)$/.test(s.type)));
   const bytes = (items, key) => items.reduce((sum, item) => sum + item[key], 0);
   return {
-    ...window.labMarks,
-    heroResponseMs: entries.find(e => e.name === hero)?.responseEnd ?? null,
+    ...window.readLabMarks(),
+    ttfbMs: navigation[0]?.responseStart ?? null,
+    heroStartMs: photo?.startTime ?? null,
+    heroResponseMs: photo?.responseEnd ?? null,
+    renderBlockingRequests: blocking?.length ?? null,
+    renderBlockingBodyBytes: blocking ? bytes(blocking, 'encodedBodySize') : null,
     fcpMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
     requests: entries.length,
     bodyBytes: bytes(entries, 'encodedBodySize'),
@@ -90,7 +107,7 @@ async function measure(browser, path, viewport) {
   let stage = 'navigation';
   try {
     const page = await context.newPage();
-    page.setDefaultTimeout(15_000);
+    page.setDefaultTimeout(45_000);
     await page.addInitScript(observe);
     page.on('pageerror', () => errors.push('pageerror'));
     page.on('console', msg => { if (msg.type() === 'error') errors.push('console.error'); });
@@ -112,7 +129,7 @@ async function measure(browser, path, viewport) {
     await page.goto(new URL(path, base).href);
     stage = 'load';
     const hero = await page.locator('.hero .atmosphere img').evaluate(decodedSource);
-    if (hero !== '/frames/presence-1.avif') errors.push('hero/source');
+    if (!/^\/frames\/presence-[\w.-]+\.(avif|webp)$/.test(hero)) errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     if (!await page.locator('header.site-header .brand svg').isVisible()) errors.push('header/logo');
     if (await page.locator('header.site-header a:visible').count() !== 8) errors.push('header/links');
@@ -138,26 +155,32 @@ async function measure(browser, path, viewport) {
         await photo.scrollIntoViewIfNeeded();
         await photo.evaluate(decodedSource);
       }
+      if (id === 'perguntas') {
+        // A entrada escalonada começa com opacidade zero. Verifique as perguntas
+        // antes de sair da seção, sem desativar ou encurtar a animação.
+        stage = 'faq/content';
+        await page.waitForFunction(() => {
+          const items = [...document.querySelectorAll('#perguntas details')];
+          return items.length === 7 && items.every(item => {
+            const question = item.querySelector('summary');
+            const answer = item.querySelector('p');
+            return !item.open && question?.textContent.trim() && answer?.textContent.trim()
+              && question.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+          });
+        }, undefined, { timeout: 5_000 });
+      }
     }
     stage = 'closing';
     const closing = page.locator('#encerramento.closing .atmosphere img');
     await closing.scrollIntoViewIfNeeded();
     if (await closing.getAttribute('loading') !== 'lazy') errors.push('closing/loading');
     if (await closing.evaluate(decodedSource) !== hero) errors.push('closing/source');
-    stage = 'content';
-    const questions = await page.locator('#perguntas details').evaluateAll(items =>
-      items.length === 7 && items.every(item => {
-        const question = item.querySelector('summary');
-        const answer = item.querySelector('p');
-        return !item.open && question?.textContent.trim() && answer?.textContent.trim()
-          && question.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-      }));
-    if (!questions) errors.push('faq/content');
     stage = 'full';
     await page.waitForTimeout(350);
     const full = await page.evaluate(capture);
     Object.assign(result, {
       fullCls: full.cls,
+      fullLongTaskMs: full.longTaskMs,
       fullRequests: full.requests,
       fullBodyBytes: full.bodyBytes,
       fullImageBodyBytes: full.imageBodyBytes,
@@ -185,9 +208,10 @@ try {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       const runs = [];
       for (let i = 0; i < samples; i++) runs.push(await measure(browser, path, viewport));
-      const metrics = ['lcpMs', 'cls', 'fcpMs', 'heroResponseMs', 'longTaskMs',
+      const metrics = ['lcpMs', 'cls', 'fcpMs', 'ttfbMs', 'heroStartMs', 'heroResponseMs', 'longTaskMs',
+        'renderBlockingRequests', 'renderBlockingBodyBytes',
         'requests', 'bodyBytes', 'decodedBytes', 'jsDecodedBytes', 'imageBodyBytes',
-        'fullCls', 'fullRequests', 'fullBodyBytes', 'fullImageBodyBytes', 'fullJsDecodedBytes'];
+        'fullCls', 'fullLongTaskMs', 'fullRequests', 'fullBodyBytes', 'fullImageBodyBytes', 'fullJsDecodedBytes'];
       const medians = Object.fromEntries(metrics.map(key => [key, median(runs.map(run => run[key]))]));
       const entry = { path, viewport, medians, runs };
       if (baseline) {

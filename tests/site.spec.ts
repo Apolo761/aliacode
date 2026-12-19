@@ -197,6 +197,19 @@ for (const locale of locales) {
         await image.decode();
         if (!image.naturalWidth) throw new Error('Undecoded image ' + image.currentSrc);
       })));
+      const logos = page.locator('#integracoes svg use');
+      await expect(logos).toHaveCount(8);
+      await expect.poll(() => logos.evaluateAll(items => items.every(item => {
+        const box = (item as SVGUseElement).getBBox();
+        return box.width > 0 && box.height > 0;
+      }))).toBe(true);
+      // A fresh navigation must use only one copy of the portrait, the
+      // two compact fonts and a single SVG shared by all eight brands.
+      const assets = await page.evaluate(() => performance.getEntriesByType('resource')
+        .map(entry => new URL(entry.name).pathname));
+      expect(assets.filter(url => url.startsWith('/frames/presence-'))).toHaveLength(1);
+      expect(assets.filter(url => url.startsWith('/fonts/')).sort()).toEqual(sources.slice().sort());
+      expect(assets.filter(url => url.startsWith('/integrations/'))).toHaveLength(1);
       const prefix = 'test-results/' + info.project.name + '-' + locale;
       await page.screenshot({ path: prefix + '-hero.png', animations: 'disabled' });
       await page.locator('footer').screenshot({ path: prefix + '-footer.png', animations: 'disabled' });
@@ -218,9 +231,11 @@ for (const locale of locales) {
       await page.locator('#inicio a.button').press('Enter');
       await expect(page).toHaveURL(path + '#estudio');
       await expect(page.locator('#estudio h2')).toBeInViewport();
+      await expect(page.locator('header nav [aria-current=location]')).toHaveAttribute('href', '#estudio');
       await page.locator('header .brand').press('Enter');
       await expect(page).toHaveURL(path + '#inicio');
       await expect(page.locator('#inicio')).toBeInViewport();
+      await expect(page.locator('header nav [aria-current=location]')).toHaveCount(0);
     });
 
     test('localized 404 is accessible, excluded from indexing and links home', async ({ page }) => {

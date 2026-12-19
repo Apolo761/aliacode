@@ -14,7 +14,10 @@ const { priority = false } = Astro.props;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = matchMedia('(hover: hover) and (pointer: fine)');
   const glyphs = '·-+=xX0S8%#@';
-  type Particle = { x:number; y:number; light:number; seed:number };
+  type Particle = {
+    x: number; y: number; seed: number; alpha: number; code: number;
+    fixed: boolean; glow: number; near: number;
+  };
 
   function setup(layer: HTMLElement) {
     const photo = layer.querySelector('img')!;
@@ -26,15 +29,19 @@ const { priority = false } = Astro.props;
     let particles: Particle[] = [];
     let width = 0, height = 0, frame = 0, start = 0, lastMove = -Infinity;
     let active = false, x = 0, y = 0;
+    let ratio = 1, redraw = true;
+    let pointerEvent: PointerEvent | undefined;
 
     // Read just one luminance sample per glyph when the photograph changes size.
     function prepare() {
-      if (!active || !photo.naturalWidth || !ink || !sample) return;
+      if (!active || !photo.complete || !photo.naturalWidth || !ink || !sample) return;
       const w = layer.clientWidth, h = layer.clientHeight;
-      if (!w || (w === width && h === height)) return;
+      const nextRatio = Math.min(devicePixelRatio, 2);
+      if (!w || !h || (w === width && h === height && ratio === nextRatio)) return;
       width = w;
       height = h;
-      const ratio = Math.min(devicePixelRatio, 2);
+      redraw = true;
+      ratio = nextRatio;
       canvas.width = w * ratio;
       canvas.height = h * ratio;
       ink.scale(ratio, ratio);
@@ -53,7 +60,13 @@ const { priority = false } = Astro.props;
         const seed = hash - Math.floor(hash);
         const light = data[i * 4] / 115;
         if (light < .085 + seed * .22 && seed > .008) continue;
-        particles.push({x:(i % cols + .5) * w / cols, y:(Math.floor(i / cols) + .5) * h / rows, light, seed});
+        const fixed = light < .08;
+        particles.push({
+          x: (i % cols + .5) * w / cols, y: (Math.floor(i / cols) + .5) * h / rows,
+          alpha: fixed ? .28 : .08 + Math.min(light, 1) * .7,
+          code: fixed ? 1 + Math.round(seed * 500) : light * 10 + seed * 3,
+          seed, fixed, glow: 0, near: 0,
+        });
       }
       if (!start) start = performance.now();
       requestPaint();
@@ -68,15 +81,54 @@ const { priority = false } = Astro.props;
       if (!active || !ink) return;
       const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 1850);
       const pulse = reduced.matches ? 0 : Math.max(0, 1 - (now - lastMove) / 680);
-      ink.clearRect(0, 0, width, height);
+      if (pointerEvent) {
+        const rect = layer.getBoundingClientRect();
+        x = pointerEvent.clientX - rect.left;
+        y = pointerEvent.clientY - rect.top;
+        pointerEvent = undefined;
+      }
+
+      // Include particles returning to rest as well as those lighting up.
+      let left = width, top = height, right = 0, bottom = 0;
+      const center = progress * 1.4 - .2;
       for (const p of particles) {
-        const sweep = Math.max(0, 1 - Math.abs(p.x / width - (progress * 1.4 - .2)) * 6);
-        const near = pulse * Math.max(0, 1 - Math.hypot(p.x - x, p.y - y) / 160);
-        const glow = sweep + near;
-        ink.globalAlpha = Math.min(.91, (p.light < .08 ? .28 : .08 + Math.min(p.light, 1) * .7) + .4 * glow);
-        const code = p.light < .08 ? 1 + Math.round(p.seed * 500)
-          : Math.floor(p.light * 10 + p.seed * 3 + glow * 7);
-        ink.fillText(glyphs[code % glyphs.length], p.x - near * 11, p.y + (p.seed - .5) * glow * 12);
+        const sweep = progress < 1 ? Math.max(0, 1 - Math.abs(p.x / width - center) * 6) : 0;
+        const near = pulse && Math.abs(p.x - x) < 160 && Math.abs(p.y - y) < 160
+          ? pulse * Math.max(0, 1 - Math.hypot(p.x - x, p.y - y) / 160) : 0;
+        if (p.glow === sweep + near && p.near === near) continue;
+        p.glow = sweep + near;
+        p.near = near;
+        left = Math.min(left, p.x);
+        top = Math.min(top, p.y);
+        right = Math.max(right, p.x);
+        bottom = Math.max(bottom, p.y);
+      }
+
+      if (redraw || right > 0) {
+        // Allow for glyph size and displacement. Snap the clip to physical pixels
+        // so repeated pointer movements leave no partially erased edges.
+        const pad = 28;
+        if (!redraw) {
+          left = Math.floor((left - pad) * ratio) / ratio;
+          top = Math.floor((top - pad) * ratio) / ratio;
+          right = Math.ceil((right + pad) * ratio) / ratio;
+          bottom = Math.ceil((bottom + pad) * ratio) / ratio;
+          ink.save();
+          ink.beginPath();
+          ink.rect(left, top, right - left, bottom - top);
+          ink.clip();
+          ink.clearRect(left, top, right - left, bottom - top);
+        } else {
+          ink.clearRect(0, 0, width, height);
+        }
+        for (const p of particles) {
+          if (!redraw && (p.x < left - pad || p.x > right + pad || p.y < top - pad || p.y > bottom + pad)) continue;
+          ink.globalAlpha = Math.min(.91, p.alpha + .4 * p.glow);
+          const code = p.fixed ? p.code : Math.floor(p.code + p.glow * 7);
+          ink.fillText(glyphs[code % glyphs.length], p.x - p.near * 11, p.y + (p.seed - .5) * p.glow * 12);
+        }
+        if (!redraw) ink.restore();
+        redraw = false;
       }
       if (progress < 1 || pulse > 0) requestPaint();
     }
@@ -86,13 +138,11 @@ const { priority = false } = Astro.props;
     new ResizeObserver(prepare).observe(layer);
     new IntersectionObserver(([entry]) => {
       active = entry.isIntersecting;
-      if (active) { prepare(); requestPaint(); }
+      if (active) { redraw = true; prepare(); requestPaint(); }
     }).observe(layer);
     layer.parentElement!.addEventListener('pointermove', event => {
       if (!active || reduced.matches || !pointer.matches || event.pointerType !== 'mouse') return;
-      const rect = layer.getBoundingClientRect();
-      x = event.clientX - rect.left;
-      y = event.clientY - rect.top;
+      pointerEvent = event;
       lastMove = performance.now();
       requestPaint();
     }, { passive:true });

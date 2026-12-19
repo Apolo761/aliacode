@@ -19,26 +19,3 @@ const copy = content[locale];
     </div>
   </div>
 </header>
-<script>
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav-shell nav a, .header-cta')];
-  const targets = links.map(link => document.getElementById(link.hash.slice(1))!);
-  let active = -1;
-  let frame = 0;
-  function update() {
-    frame = 0;
-    const line = innerHeight * .4;
-    const next = targets.findIndex(section => {
-      const { top, bottom } = section.getBoundingClientRect();
-      return top <= line && bottom > line;
-    });
-    if (next === active) return;
-    links[active]?.removeAttribute('aria-current');
-    links[next]?.setAttribute('aria-current', 'location');
-    active = next;
-  }
-  function requestUpdate() { if (!frame) frame = requestAnimationFrame(update); }
-  update();
-  addEventListener('scroll', requestUpdate, { passive: true });
-  addEventListener('resize', requestUpdate);
-  document.addEventListener('toggle', requestUpdate, true);
-</script>
