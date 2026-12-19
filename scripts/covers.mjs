@@ -17,8 +17,8 @@ try {
     await page.goto(path);
     await page.addStyleTag({ content: `
       .nav-shell > :not(.brand), .pitch > :not(h1), .hero ~ *, footer { display:none !important; }
-      header.site-header { top:45px; }
-      .nav-shell .brand { background:none; border:none; box-shadow:none; }
+      header.site-header { top:45px; background:none; border:none; backdrop-filter:none; }
+      .nav-shell { display:flex; justify-content:center; min-height:48px; }
       .brand .wordmark { width:160px; }
       .hero { --rise:384px; --pane:930px; height:630px; min-height:0; padding-bottom:0; }
       .hero .pitch h1 { font-size:74px; }

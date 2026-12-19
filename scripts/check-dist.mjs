@@ -12,6 +12,10 @@ const manifest = JSON.parse(await read('_routes.json'));
 assert.deepEqual(manifest, { version: 1, include: ['/api/metrics'], exclude: [] });
 const headers = await read('_headers');
 assert.match(headers, /script-src 'self';/);
+assert.match(headers, /style-src 'self';/);
+assert.match(headers, /font-src 'self';/);
+assert.match(headers, /form-action 'none'(?:;|\s|$)/);
+assert.doesNotMatch(headers, /'unsafe-(?:inline|eval)'/);
 assert.match(headers, /connect-src 'none';/);
 assert.match(headers, /img-src 'self' data:;/);
 assert.match(headers, /frame-ancestors 'none'/);
@@ -63,7 +67,9 @@ function checkLinks(html) {
   const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
   assert.ok(header, 'Missing header');
   assert.match(header, /<a\b[^>]*class="brand"[^>]*>[\s\S]*?<svg\b[^>]*class="wordmark"/);
-  for (const id of ['inicio', 'sistema', 'processo', 'solucoes', 'perguntas']) {
+  assert.equal(header.match(/<a\b/g)?.length, 8);
+  assert.match(header, /<a\b[^>]*class="[^"]*\bheader-cta\b[^"]*"/);
+  for (const id of ['inicio', 'estudio', 'solucoes', 'processo', 'perguntas', 'aplicacoes']) {
     assert.ok(header.includes('href="#' + id + '"'), 'Missing navigation link #' + id);
   }
   for (const [, href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
@@ -72,15 +78,40 @@ function checkLinks(html) {
   }
 }
 
-function checkQuestions(block) {
-  assert.match(block, /<dl\b/);
-  assert.doesNotMatch(block, /\shidden(?:\s|=|>)|aria-expanded=/);
-  const items = [...block.matchAll(/<(dt|dd)\b([^>]*)>([\s\S]*?)<\/\1>/g)];
-  assert.equal(items.length, 14, 'Expected seven question and answer pairs');
-  for (const [i, [, tag, attrs, text]] of items.entries()) {
-    assert.equal(tag, i % 2 ? 'dd' : 'dt');
-    assert.doesNotMatch(attrs, /aria-hidden="true"/);
-    assert.ok(text.replace(/<[^>]*>/g, '').trim(), 'Questions and answers must be readable without JavaScript');
+async function checkStudio(block) {
+  assert.match(block, /<h2\b/);
+  assert.match(block, /class="[^"]*\bstudio-photo\b/);
+  const images = block.match(/<img\b[^>]*>/g) ?? [];
+  assert.equal(images.length, 1, 'Expected one studio photograph');
+  assert.match(images[0], /\ssrc="\/[^"]+"/);
+  assert.match(images[0], /\swidth="[1-9]\d*"/);
+  assert.match(images[0], /\sheight="[1-9]\d*"/);
+  for (const tag of block.match(/<(?:img|source)\b[^>]*>/g) ?? []) {
+    for (const [, list] of tag.matchAll(/\s(?:src|srcset)="([^"]+)"/g)) {
+      for (const candidate of list.split(',')) {
+        const url = new URL(candidate.trim().split(/\s+/)[0], origin);
+        assert.equal(url.origin, origin, 'Expected a local studio image');
+        const size = await bytes(url.pathname.slice(1));
+        assert.ok(size > 0 && size < 150_000, 'Studio photo exceeds 150 KB');
+      }
+    }
+  }
+}
+
+function checkQuestions(html) {
+  const block = section(html, 'perguntas');
+  const items = [...block.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)];
+  assert.equal(items.length, 7, 'Expected seven native FAQ disclosures');
+  assert.equal(html.match(/<details\b/g)?.length, items.length);
+  assert.equal(html.match(/<summary\b/g)?.length, items.length);
+  for (const [, attributes, body] of items) {
+    assert.doesNotMatch(attributes, /\s(?:open|hidden)(?:\s|=|$)|aria-hidden="true"/);
+    for (const tag of ['summary', 'p']) {
+      const element = body.match(new RegExp('<' + tag + '\\b([^>]*)>([\\s\\S]*?)</' + tag + '>'));
+      assert.ok(element, 'Missing FAQ ' + tag);
+      assert.doesNotMatch(element[1], /aria-hidden="true"|\shidden(?:\s|=|$)/);
+      assert.ok(element[2].replace(/<[^>]*>/g, '').trim(), 'Empty FAQ ' + tag);
+    }
   }
 }
 
@@ -111,7 +142,7 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
   const hero = section(html, 'inicio');
   assert.match(hero, /class="pitch"[^>]*>\s*<h1\b[^>]*>\s*<span\b[^>]*>[^<]+<\/span>\s*<span\b[^>]*>[^<]+<\/span>\s*<\/h1>/);
   assert.doesNotMatch(hero, /class="(?:overture|lettering|wordmark)\b/);
-  assert.match(hero, /<a\b[^>]*href="#sistema"/);
+  assert.match(hero, /<a\b[^>]*href="#estudio"/);
   checkAtmosphere(hero, true);
   checkAtmosphere(section(html, 'encerramento'), false);
   assert.equal(html.match(/fetchpriority="high"/g)?.length, 1);
@@ -122,13 +153,13 @@ for (const [prefix, locale] of [['', 'pt-BR'], ['en/', 'en']]) {
     assert.ok(preloads.some(tag => tag.includes('rel="preload"') && tag.includes('crossorigin')
       && tag.includes('href="/fonts/' + name + '"')), 'Missing local font preload ' + name);
   }
-  assert.doesNotMatch(html, /<(?:form|input|textarea|button|select|details|summary|dialog|video|iframe)\b|role="(?:button|switch|tab|checkbox|radio)"|data-metric|data-create|data-download|data-run/);
-  assert.ok(html.includes('id="integracoes"'));
-  assert.ok(section(html, 'sistema').includes('#4821'), 'Missing example order');
+  assert.doesNotMatch(html, /<(?:form|input|textarea|button|select|dialog|video|iframe)\b|role="(?:button|switch|tab|checkbox|radio)"|data-metric|data-create|data-download|data-run/);
+  assert.equal(section(html, 'integracoes').match(/<li\b/g)?.length, 8);
+  await checkStudio(section(html, 'estudio'));
   assert.equal(section(html, 'processo').match(/<article\b/g)?.length, 3);
   assert.equal(section(html, 'solucoes').match(/<article\b/g)?.length, 6);
   assert.match(section(html, 'aplicacoes'), /<h2\b/);
-  checkQuestions(section(html, 'perguntas'));
+  checkQuestions(html);
   assert.ok(html.includes('<html lang="' + locale + '"'));
   assert.ok(html.includes('rel="canonical" href="' + home + '"'));
   assert.ok(sitemap.includes('<loc>' + home + '</loc>'));

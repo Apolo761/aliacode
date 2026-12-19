@@ -3,22 +3,32 @@ export const company = {
   name:'AliaCode', legalName:'ALIACODE DESENVOLVIMENTO DE SOFTWARE LTDA', cnpj:'58.056.597/0001-76',
 };
 export const routes = { 'pt-BR':'/', en:'/en/' } as const;
-export const sections = ['sistema', 'processo', 'solucoes', 'perguntas'] as const;
+export const sections = ['estudio', 'solucoes', 'processo', 'perguntas'] as const;
 
 export const content = {
   'pt-BR': {
     title: 'AliaCode — Software e inteligência artificial sob medida',
     description: 'A AliaCode desenvolve software sob medida, agentes de IA e integrações para atendimento, vendas e operações. Conheça exemplos de sistemas e como trabalhamos.',
     skip:'Pular para o conteúdo', home:'AliaCode — início', languageLabel:'Selecionar idioma',
-    nav:['Projetos','Como funciona','Soluções','FAQ'],
+    nav:['A AliaCode','Soluções','Processo','FAQ'],
+    headerCta:'Ver aplicações',
     hero:{
       first:'Inteligência artificial', second:'para a sua operação.',
       lead:'A AliaCode cria software sob medida para atender clientes, conferir pedidos e planejar o estoque.',
-      cta:'Ver como funciona',
+      cta:'Conhecer a AliaCode',
     },
     integrations:'Sistemas que podemos conectar à sua operação',
-    system:['Projeto em foco','Cada pedido,','do pagamento ao envio.','Uma central que cruza dados da loja, do estoque e da transportadora. A equipe vê o que já foi resolvido e onde precisa agir.'],
-    process:['Como funciona','Um endereço errado.','Uma entrega a tempo.','O cliente digitou 82 na compra e 28 no cadastro. Antes que o pacote saia, o agente de IA confere os dados e pede a confirmação.'],
+    studio:[
+      'A AliaCode','Software sob medida.','Feito com a sua equipe.',
+      'Somos uma software house especializada em inteligência artificial. Para desenhar uma solução, começamos ao lado de quem atende o telefone, separa o pedido ou fecha o caixa.',
+      'É nessa rotina que descobrimos o que o software pode resolver sozinho e quando precisa chamar uma pessoa.',
+    ],
+    process:['Nosso processo','Da primeira conversa','ao código em produção.','Cada etapa responde a uma pergunta sobre o trabalho que a sua equipe faz todos os dias.'],
+    steps:[
+      ['Onde está a demora?', 'Acompanhamos uma tarefa do início ao fim. Identificamos onde a equipe perde tempo e definimos como medir a melhora.'],
+      ['A ideia funciona?', 'Criamos um piloto com uma amostra de dados da empresa. A equipe avalia os acertos e mostra as exceções que precisamos tratar.'],
+      ['Como levar à rotina?', 'Integramos o software aos sistemas da empresa, liberamos o uso por etapas e acompanhamos os resultados com quem usa a solução.'],
+    ],
     solutions:['Soluções','O que podemos','construir juntos.','Desenvolvemos o software em torno das suas regras e dos sistemas que sua equipe já usa.'],
     capabilities:[
       ['Agentes de voz','Durante a ligação, o agente consulta a agenda, oferece horários livres e registra a escolha do cliente.'],
@@ -28,7 +38,7 @@ export const content = {
       ['Visão computacional','A câmera acompanha a linha e destaca as peças que o inspetor precisa conferir.'],
       ['Permissões e auditoria','Sua equipe define quem pode aprovar cada ação e acompanha o histórico das decisões.'],
     ],
-    applications:['Aplicações','Uma conversa.','Uma rota refeita.'],
+    applications:['Aplicações','Como a IA remarca','uma entrega por telefone.'],
     example:'Exemplo de atendimento',
     quote:'“Sexta pode. Mas só depois das três. De manhã não vai ter ninguém em casa.”',
     quoteEnd:'O agente confere a rota das 14h, encontra uma vaga às 16h e confirma a troca com o cliente antes de atualizar a agenda.',
@@ -47,15 +57,25 @@ export const content = {
     title:'AliaCode — Custom software and artificial intelligence',
     description:'AliaCode builds custom software, AI agents and integrations for customer service, sales and operations. See examples of what we build and how we work.',
     skip:'Skip to content',home:'AliaCode — home',languageLabel:'Select language',
-    nav:['Projects','How it works','Solutions','FAQ'],
+    nav:['About us','Solutions','Process','FAQ'],
+    headerCta:'View use cases',
     hero:{
       first:'Artificial intelligence',second:'built for your business.',
       lead:'AliaCode builds custom software to handle calls, check orders and plan inventory.',
-      cta:'See how it works',
+      cta:'About AliaCode',
     },
     integrations:'Systems we can connect to your business',
-    system:['Featured project','Every order,','from payment to dispatch.','A single workspace connects the store, warehouse and carrier. The team can see what’s resolved and where to step in.'],
-    process:['How it works','A wrong address.','An on-time delivery.','The customer entered 82 at checkout and 28 in their profile. Before the parcel leaves, the AI agent spots the mismatch and asks for confirmation.'],
+    studio:[
+      'About AliaCode','Custom software.','Built with your team.',
+      'We’re a software studio specializing in AI. We start by working alongside the people who take calls, pack orders or close the register.',
+      'Seeing their day up close helps us decide what the software can handle on its own and when to bring a person in.',
+    ],
+    process:['Our process','From the first conversation','to production code.','Each step answers a question about the work your team does every day.'],
+    steps:[
+      ['What slows you down?', 'We follow a task from start to finish, identify where time is lost and agree on how to measure progress.'],
+      ['Does the idea work?', 'We build a pilot using a sample of your data. Your team reviews the results and points out exceptions we need to handle.'],
+      ['How do we roll it out?', 'We connect the software to your systems, launch in stages and track results with the people who use it.'],
+    ],
     solutions:['Solutions','What we can','build together.','We design software around your business rules and the systems your team already uses.'],
     capabilities:[
       ['Voice agents','While on a call, the agent checks the calendar, offers available times and saves the customer’s choice.'],
@@ -65,7 +85,7 @@ export const content = {
       ['Computer vision','A camera monitors the line and highlights parts that need a closer look from an inspector.'],
       ['Access and audit logs','Your team defines who can approve each action and reviews a record of past decisions.'],
     ],
-    applications:['Use cases','One call.','A new delivery slot.'],
+    applications:['Use cases','How an AI agent reschedules','a delivery over the phone.'],
     example:'Example call',
     quote:'“Friday works, but only after three. No one will be home in the morning.”',
     quoteEnd:'The agent rules out the 2 pm route, finds a 4 pm slot and confirms the change with the customer before updating the schedule.',

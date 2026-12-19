@@ -6,11 +6,13 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 A abertura usa um retrato criado com IA. Uma camada de caracteres acompanha as áreas claras da imagem e reage ao movimento do mouse. A animação para após a entrada ou quando o ponteiro fica parado. Com movimento reduzido, os caracteres são estáticos. Sem JavaScript ou Canvas, permanecem o retrato e todo o conteúdo em HTML.
 
-O painel de pedidos, as três etapas de confirmação do endereço e a ligação para reagendar uma entrega usam dados ilustrativos. As integrações mostram exemplos de sistemas que podem ser conectados. O FAQ tem sete respostas abertas e os links de navegação levam a seções da página ou à versão no outro idioma.
+O cabeçalho translúcido mantém a marca à esquerda, a navegação no centro e o link de aplicações e a troca de idioma à direita. Em telas estreitas a navegação ocupa a linha de baixo.
+
+A apresentação do estúdio explica o desenvolvimento sob medida. As seis soluções e as três etapas de um projeto têm ilustrações que se animam ao entrar na tela. A ligação para reagendar uma entrega é um exemplo de uso. O FAQ traz sete perguntas recolhidas, cada uma com um controle nativo que funciona por clique, toque ou teclado mesmo sem JavaScript. As animações respeitam a preferência por movimento reduzido.
 
 A página serve localmente Inter, [Newsreader](https://fonts.google.com/specimen/Newsreader) e os símbolos do [Simple Icons](https://simpleicons.org/). As licenças acompanham os arquivos em `public/fonts/` e `public/integrations/`.
 
-Os arquivos de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
+O estúdio reutiliza uma imagem do acervo do site. Os demais arquivos de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
 
 ## Arquivos principais
 
@@ -18,7 +20,7 @@ Os arquivos de versões anteriores continuam disponíveis nas URLs originais. As
 | --- | --- |
 | Textos e metadados | [site.ts](src/content/site.ts), [narrative.ts](src/content/narrative.ts), [Layout.astro](src/layouts/Layout.astro) |
 | Abertura e encerramento | [Hero.astro](src/components/Hero.astro), [Atmosphere.astro](src/components/Atmosphere.astro) |
-| Painel e etapas | [Console.astro](src/components/Console.astro), [Workflow.astro](src/components/Workflow.astro) |
+| Cabeçalho e etapas de desenvolvimento | [Header.astro](src/components/Header.astro), [Workflow.astro](src/components/Workflow.astro) |
 | Soluções ilustradas | [Capabilities.astro](src/components/Capabilities.astro) |
 | Página, aplicação de voz e FAQ | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
 | Publicação | [Cabeçalhos](public/_headers), [roteamento](public/_routes.json), [validações](scripts/check-dist.mjs) |

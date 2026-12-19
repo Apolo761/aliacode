@@ -115,8 +115,10 @@ async function measure(browser, path, viewport) {
     if (hero !== '/frames/presence-1.avif') errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
     if (!await page.locator('header.site-header .brand svg').isVisible()) errors.push('header/logo');
+    if (await page.locator('header.site-header a:visible').count() !== 8) errors.push('header/links');
+    if (!await page.locator('a.header-cta[href="#aplicacoes"]').isVisible()) errors.push('header/anchor');
     if (!await page.locator('.hero .pitch h1').isVisible()) errors.push('hero/headline');
-    if (!await page.locator('.hero .pitch a[href="#sistema"]').isVisible()) errors.push('hero/anchor');
+    if (!await page.locator('.hero .pitch a[href="#estudio"]').isVisible()) errors.push('hero/anchor');
     if (await page.locator('.hero .atmosphere canvas[aria-hidden=true]').count() !== 1) errors.push('hero/canvas');
     stage = 'capture';
     await page.waitForTimeout(1000);
@@ -126,11 +128,16 @@ async function measure(browser, path, viewport) {
     if (!result.fontLoaded) errors.push('font/missing');
     if (result.lcpMs === null || result.fcpMs === null) errors.push('missing-paint');
     if (!Number.isFinite(result.heroResponseMs)) errors.push('hero/missing-timing');
-    for (const id of ['integracoes', 'sistema', 'processo', 'solucoes', 'aplicacoes', 'perguntas']) {
+    for (const id of ['integracoes', 'estudio', 'solucoes', 'processo', 'aplicacoes', 'perguntas']) {
       stage = id;
       const section = page.locator('#' + id);
       await section.scrollIntoViewIfNeeded();
       if (!await section.isVisible()) errors.push(id + '/hidden');
+      if (id === 'estudio') {
+        const photo = section.locator('.studio-photo img');
+        await photo.scrollIntoViewIfNeeded();
+        await photo.evaluate(decodedSource);
+      }
     }
     stage = 'closing';
     const closing = page.locator('#encerramento.closing .atmosphere img');
@@ -138,10 +145,13 @@ async function measure(browser, path, viewport) {
     if (await closing.getAttribute('loading') !== 'lazy') errors.push('closing/loading');
     if (await closing.evaluate(decodedSource) !== hero) errors.push('closing/source');
     stage = 'content';
-    const questions = await page.locator('#perguntas dt, #perguntas dd').evaluateAll(items =>
-      items.length === 14 && items.every((item, index) =>
-        item.tagName === (index % 2 ? 'DD' : 'DT') && item.textContent.trim() &&
-        item.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
+    const questions = await page.locator('#perguntas details').evaluateAll(items =>
+      items.length === 7 && items.every(item => {
+        const question = item.querySelector('summary');
+        const answer = item.querySelector('p');
+        return !item.open && question?.textContent.trim() && answer?.textContent.trim()
+          && question.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      }));
     if (!questions) errors.push('faq/content');
     stage = 'full';
     await page.waitForTimeout(350);

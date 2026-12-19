@@ -20,7 +20,7 @@ const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
 ---
 <div class="capabilities">
   {content[locale].capabilities.map(([title, description], i) => (
-    <article id={ids[i]}>
+    <article id={ids[i]} data-motion>
       <div class="visual" aria-hidden="true">
         {i === 0 && (
           <svg viewBox="0 0 320 166" fill="none">
@@ -32,9 +32,14 @@ const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
                 <stop offset=".75" stop-color="#8a8a8a"/>
                 <stop offset="1" stop-color="#323232"/>
               </linearGradient>
+              <path id="voice-samples" d={wave}/>
             </defs>
-            <path d={wave} stroke="url(#voice-levels)" stroke-width="3.2" stroke-linecap="round"/>
+            <g stroke-width="3.2" stroke-linecap="round">
+              <use href="#voice-samples" stroke="url(#voice-levels)"/>
+              <use class="samples" href="#voice-samples" stroke="white" opacity="0"/>
+            </g>
             <path d="M6 132H314" stroke="#666" stroke-width="5" stroke-dasharray="1 10"/>
+            <circle class="playhead" cx="6" cy="132" r="3.3" fill="white" opacity="0"/>
             {['00:00','00:04','00:08'].map((time,n) => (
               <text x={6+154*n} y="158" text-anchor={n===0 ? 'start' : n===1 ? 'middle' : 'end'}>{time}</text>
             ))}
@@ -78,6 +83,11 @@ const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
                 <stop offset=".85" stop-color="#252525"/>
                 <stop offset="1" stop-color="#929292"/>
               </linearGradient>
+              <linearGradient id="inspection-beam">
+                <stop stop-color="#fff" stop-opacity="0"/>
+                <stop offset=".94" stop-color="#fff" stop-opacity=".16"/>
+                <stop offset="1" stop-color="#fff" stop-opacity=".9"/>
+              </linearGradient>
             </defs>
             <path d="M0 75H320M52 12V138M160 12V138M268 12V138" stroke="#404040" stroke-dasharray="2 4"/>
             {[52,160,268].map((x,n) => (
@@ -95,18 +105,20 @@ const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
               </g>
             ))}
             <path d="m182 44-6 12 2 3-7 5" stroke="#080808" stroke-width="2"/>
-            <path d="M127 28H113V42M193 28H207V42M127 122H113V108M193 122H207V108" stroke="#ddd" stroke-width="1.6"/>
-            <rect x="166" y="40" width="21" height="28" rx="2" stroke="white"/>
+            <rect class="beam" x="-36" y="12" width="36" height="126" fill="url(#inspection-beam)" opacity="0"/>
+            <path class="target" d="M127 28H113V42M193 28H207V42M127 122H113V108M193 122H207V108" stroke="#ddd" stroke-width="1.6"/>
+            <rect class="defect" x="166" y="40" width="21" height="28" rx="2" stroke="white" pathLength="1"/>
           </svg>
         )}
         {i === 5 && (
           <svg viewBox="0 0 320 166" fill="none">
             {[39,60,82].map((radius,n) => (
-              <circle cx="160" cy="83" r={radius} stroke="currentColor" stroke-opacity={.28-n*.1} fill="currentColor" fill-opacity={.035-n*.013}/>
+              <circle class="ring" cx="160" cy="83" r={radius} stroke="currentColor" stroke-opacity={.28-n*.1} fill="currentColor" fill-opacity={.035-n*.013}/>
             ))}
             <rect x="134" y="57" width="52" height="52" rx="14" fill="currentColor"/>
             <g stroke="#101010" stroke-width="1.7">
-              <path d="M154 82V77a6 6 0 1 1 12 0v5M160 87v3" stroke-linecap="round"/>
+              <path class="shackle" d="M154 82V77a6 6 0 1 1 12 0v5" stroke-linecap="round"/>
+              <path d="M160 87v3" stroke-linecap="round"/>
               <rect x="151" y="81" width="18" height="14" rx="3.5"/>
               <circle cx="160" cy="87" r="1" fill="#101010"/>
             </g>
@@ -172,5 +184,97 @@ const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
     .visual { width: min(100%, 340px); margin-inline: auto; min-height: 142px; }
     .tools { align-self: center; }
     .tools span { padding: 8px 11px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .is-visible .samples { animation: illuminate 1.45s linear; }
+    .is-visible .playhead { animation: play 1.45s linear; }
+    @keyframes illuminate {
+      from { clip-path: inset(0 92% 0 0); }
+      7%, 93% { opacity: .94; }
+      to { clip-path: inset(0 0 0 92%); }
+    }
+    @keyframes play {
+      7%, 93% { opacity: 1; }
+      to { transform: translateX(308px); }
+    }
+
+    .is-visible .projection rect {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: grow-bars .65s cubic-bezier(.22,.7,.2,1) backwards;
+    }
+    .is-visible .tools span { animation: connect .62s ease-out backwards; }
+    .is-visible .projection rect, .is-visible .tools span {
+      animation-delay: calc(var(--group, 0ms) + var(--beat, 0ms));
+    }
+    .projection rect:nth-child(3n+2), .tools span:nth-child(3n+2) { --beat: 60ms; }
+    .projection rect:nth-child(3n), .tools span:nth-child(3n) { --beat: 120ms; }
+    .projection rect:nth-child(n+4), .tools span:nth-child(n+4) { --group: 180ms; }
+    .projection rect:nth-child(n+7), .tools span:nth-child(n+7) { --group: 360ms; }
+    .projection rect:nth-child(n+10) { --group: 540ms; }
+    @keyframes grow-bars {
+      from { transform: scaleY(.12); }
+    }
+    @keyframes connect {
+      from { transform: translateY(5px); opacity: .55; }
+      40% { border-color: #777; background: #282828; }
+    }
+
+    .is-visible .invoice { position: relative; overflow: hidden; }
+    .is-visible .invoice::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 12%;
+      background: linear-gradient(transparent 82%, #ffffff12 99%, #ffffff6e);
+      opacity: 0;
+      pointer-events: none;
+      animation: read-fields .9s ease-in-out;
+    }
+    .is-visible .invoice span:last-child { animation: reconcile .72s .62s ease-in-out; }
+    @keyframes read-fields {
+      from { transform: translateY(-95%); }
+      20%, 78% { opacity: 1; }
+    }
+    @keyframes reconcile {
+      38% { box-shadow: inset 0 0 0 1px #888; background: #ffffff19; }
+    }
+
+    .is-visible .beam { animation: inspect 1.12s ease-in-out; }
+    .is-visible .target {
+      transform-origin: 160px 75px;
+      animation: focus-part .46s .54s ease-out backwards;
+    }
+    .is-visible .defect { stroke-dasharray: 1; animation: trace .48s .72s ease-out backwards; }
+    @keyframes inspect {
+      15%, 85% { opacity: 1; }
+      to { transform: translateX(356px); }
+    }
+    @keyframes focus-part {
+      from { transform: scale(1.25); opacity: .15; }
+    }
+    @keyframes trace {
+      from { stroke-dashoffset: 1; }
+    }
+
+    .is-visible .shackle { animation: secure .44s ease-out backwards; }
+    .is-visible .ring {
+      transform-origin: 160px 83px;
+      animation: ripple .84s .3s ease-out backwards;
+    }
+    .is-visible .ring:nth-child(2) { animation-delay: .44s; }
+    .is-visible .ring:nth-child(3) { animation-delay: .58s; }
+    @keyframes secure {
+      from { transform: translateY(-4px); }
+      78% { transform: translateY(1px); }
+    }
+    @keyframes ripple {
+      from { transform: scale(.65); opacity: .25; }
+      45% { stroke-opacity: .4; }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .visual { transition: filter .35s ease; }
+    article:hover .visual { filter: brightness(1.12); }
   }
 </style>

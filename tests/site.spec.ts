@@ -74,10 +74,11 @@ async function checkHeaders(page: Page, headers: Record<string, string>) {
     expect(headers['permissions-policy']).toContain(permission + '=()');
   }
   const policy = headers['content-security-policy'];
-  for (const rule of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "form-action 'none'"]) {
+  for (const rule of ["default-src 'self'", "script-src 'self'", "style-src 'self'", "font-src 'self'",
+    "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
     expect(policy).toContain(rule);
   }
-  expect(policy).toMatch(/connect-src '(?:self|none)'(?:;|$)/);
+  expect(policy).toMatch(/connect-src 'none'(?:;|$)/);
   expect(policy).not.toMatch(/'unsafe-(inline|eval)'/);
 }
 
@@ -85,13 +86,14 @@ async function header(page: Page, locale: Locale, notFound = false) {
   const copy = content[locale];
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   const bar = page.locator('header.site-header');
-  await expect(bar.locator('a')).toHaveCount(notFound ? 3 : 7);
+  await expect(bar.locator('a')).toHaveCount(notFound ? 3 : 8);
+  await expect(bar.locator('a:visible')).toHaveCount(notFound ? 3 : 8);
   if (!notFound) {
-    for (const id of ['sistema', 'processo', 'solucoes', 'perguntas']) {
-      const link = bar.locator('nav a[href="#' + id + '"]');
-      await expect(link).toHaveText(/\S/);
-      if (page.viewportSize()!.width >= 1024) await expect(link).toBeVisible();
-    }
+    const links = bar.locator('nav a');
+    expect(await links.evaluateAll(items => items.map(item => item.getAttribute('href'))))
+      .toEqual(['#estudio', '#solucoes', '#processo', '#perguntas']);
+    await expect(links).toHaveText([/\S/, /\S/, /\S/, /\S/]);
+    await expect(bar.locator('a.header-cta')).toHaveAttribute('href', '#aplicacoes');
   }
   await expect(bar.locator('.brand')).toHaveAccessibleName(copy.home);
   await expect(bar.locator('.brand svg')).toBeVisible();
@@ -117,17 +119,20 @@ async function home(page: Page, locale: Locale) {
   await expect(page.locator('#inicio p.lead')).toHaveText(copy.hero.lead);
   await expect(page.locator('#inicio .atmosphere img')).toBeVisible();
   await expect(page.locator('#inicio .atmosphere canvas[aria-hidden=true]')).toBeAttached();
-  await expect(page.locator('#inicio a.button')).toHaveAttribute('href', '#sistema');
+  await expect(page.locator('#inicio a.button')).toHaveAttribute('href', '#estudio');
   await expect(page.locator('#integracoes li:visible')).toHaveCount(8);
-  await expect(page.locator('#sistema .console-frame')).toContainText('#4821');
+  await expect(page.locator('#estudio h2')).toBeVisible();
+  await expect(page.locator('#estudio .studio-photo img')).toBeVisible();
   await expect(page.locator('#processo .workflow article:visible')).toHaveCount(3);
   await expect(page.locator('#solucoes .capabilities article:visible')).toHaveCount(6);
   await expect(page.locator('#aplicacoes h2')).toBeVisible();
-  await expect(page.locator('#perguntas dl dt:visible + dd:visible')).toHaveCount(7);
+  await expect(page.locator('details')).toHaveCount(7);
+  await expect(page.locator('#perguntas details:not([open]) > summary:visible')).toHaveCount(7);
+  await expect(page.locator('#perguntas details p')).toHaveCount(7);
   await expect(page.locator('#encerramento h2')).toBeVisible();
   await expect(page.locator('#encerramento a.button')).toBeVisible();
   await expect(page.locator('a.button')).toHaveCount(2);
-  for (const cta of await page.locator('a.button').all()) {
+  for (const cta of await page.locator('a.button, a.header-cta').all()) {
     await expect(cta).toHaveText(/\S/);
     await expect(cta).not.toContainText(/[→↗↘↓↑›»]/);
     await expect(cta.locator('svg, img')).toHaveCount(0);
@@ -211,8 +216,8 @@ for (const locale of locales) {
       await skip.press('Enter');
       await expect(page.locator('main#conteudo')).toBeFocused();
       await page.locator('#inicio a.button').press('Enter');
-      await expect(page).toHaveURL(path + '#sistema');
-      await expect(page.locator('#sistema')).toBeInViewport();
+      await expect(page).toHaveURL(path + '#estudio');
+      await expect(page.locator('#estudio h2')).toBeInViewport();
       await page.locator('header .brand').press('Enter');
       await expect(page).toHaveURL(path + '#inicio');
       await expect(page.locator('#inicio')).toBeInViewport();
@@ -244,7 +249,7 @@ for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'standard navigation' : 'without JavaScript', () => {
     test.use({ javaScriptEnabled });
     test('language links open clean URLs with all content available', async ({ page }) => {
-      await page.goto('/?utm_source=partner&private=omit#sistema');
+      await page.goto('/?utm_source=partner&private=omit#estudio');
       for (const locale of ['en', 'pt-BR'] as const) {
         await page.locator('header .language-switch a[lang="' + locale + '"]').click();
         await expect(page).toHaveURL(routes[locale]);

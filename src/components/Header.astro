@@ -13,26 +13,32 @@ const copy = content[locale];
     <nav aria-label={locale === 'en' ? 'Main' : 'Principal'}>
       {sections.map((id,i) => <a href={'#'+id}>{copy.nav[i]}</a>)}
     </nav>
-    <LanguageSwitch locale={locale}/>
+    <div class="header-actions">
+      <a class="header-cta" href="#aplicacoes">{copy.headerCta}</a>
+      <LanguageSwitch locale={locale}/>
+    </div>
   </div>
 </header>
 <script>
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav-shell nav a')];
-  const chapters = links.map(link => document.getElementById(link.hash.slice(1))!);
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav-shell nav a, .header-cta')];
+  const targets = links.map(link => document.getElementById(link.hash.slice(1))!);
+  let active = -1;
   let frame = 0;
   function update() {
     frame = 0;
-    let current = 0;
-    chapters.forEach((chapter, index) => {
-      if (chapter.getBoundingClientRect().top < innerHeight * .4) current = index;
+    const line = innerHeight * .4;
+    const next = targets.findIndex(section => {
+      const { top, bottom } = section.getBoundingClientRect();
+      return top <= line && bottom > line;
     });
-    links.forEach((link,index) => {
-      if (index === current) link.setAttribute('aria-current','location');
-      else link.removeAttribute('aria-current');
-    });
+    if (next === active) return;
+    links[active]?.removeAttribute('aria-current');
+    links[next]?.setAttribute('aria-current', 'location');
+    active = next;
   }
   function requestUpdate() { if (!frame) frame = requestAnimationFrame(update); }
   update();
-  addEventListener('scroll',requestUpdate,{ passive:true });
-  addEventListener('resize',requestUpdate);
+  addEventListener('scroll', requestUpdate, { passive: true });
+  addEventListener('resize', requestUpdate);
+  document.addEventListener('toggle', requestUpdate, true);
 </script>

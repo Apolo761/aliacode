@@ -24,8 +24,8 @@ async function inspect() {
 
   const range = document.createRange();
   const lines: { rect: DOMRect; label: string }[] = [];
-  const excluded = 'svg, script, style, .sr-only, .skip-link:not(:focus), [hidden]';
-  const control = 'a[href]';
+  const excluded = 'svg, script, style, .sr-only, .skip-link:not(:focus), [hidden], details:not([open]) > :not(summary)';
+  const control = 'a[href], summary';
   function intersects(a: DOMRect, b: DOMRect) {
     const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -34,9 +34,9 @@ async function inspect() {
   }
 
   // Both headline lines are ordinary text. The atmospheric image and ASCII
-  // canvas are intentionally behind them, so only links obstruct headings.
+  // canvas are intentionally behind them. The studio photo needs its own space.
   const root = document.body;
-  const obstacles = [...root.querySelectorAll<HTMLElement>(control)]
+  const obstacles = [...root.querySelectorAll<HTMLElement>(control + ', .studio-photo img')]
     .filter(el => !el.closest(excluded) && el.clientWidth && getComputedStyle(el).visibility === 'visible')
     .map(el => ({ el, rect: el.getBoundingClientRect() }));
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -55,7 +55,7 @@ async function inspect() {
       lines.push({ rect, label });
       if (rect.left < -2 || rect.right > viewport + 2) issues.add('outside viewport: ' + label);
     }
-    const heading = parent.closest('h1, h2, h3, h4, dt');
+    const heading = parent.closest('h1, h2, h3, h4, summary');
     if (heading) {
       for (const { el, rect } of obstacles) {
         if (el.contains(heading) || heading.contains(el)) continue;
@@ -134,22 +134,30 @@ if (process.env.TYPOGRAPHY === '1') {
               const name = [lang, profile.name, route, width].join('-');
               const common = ['header .brand', 'header a[lang="pt-BR"]', 'header a[lang="en"]', 'main h1'];
               const sections = route === 'home'
-                ? ['#inicio .atmosphere img', '#inicio p.lead', '#inicio a.button[href="#sistema"]',
-                  '#sistema .console-frame', '#processo .workflow', '#solucoes .capabilities',
-                  '#aplicacoes h2', '#perguntas dl', '#encerramento h2', '#encerramento a.button',
+                ? ['header a.header-cta', '#inicio .atmosphere img', '#inicio p.lead', '#inicio a.button[href="#estudio"]',
+                  '#estudio h2', '#estudio .studio-photo img', '#solucoes .capabilities', '#processo .workflow',
+                  '#aplicacoes h2', '#perguntas h2', '#encerramento h2', '#encerramento a.button',
                   'footer .footer-company']
                 : ['.not-found .lead', '.not-found a.button'];
               for (const selector of [...common, ...sections]) {
                 await expect(page.locator(selector), name + ' ' + selector).toBeVisible();
               }
               if (route === 'home') {
+                await expect(page.locator('header.site-header a:visible')).toHaveCount(8);
                 await expect(page.locator('#inicio h1 > span:visible')).toHaveCount(2);
                 await expect(page.locator('#integracoes li:visible')).toHaveCount(8);
                 await expect(page.locator('#processo .workflow article:visible')).toHaveCount(3);
                 await expect(page.locator('#solucoes .capabilities article:visible')).toHaveCount(6);
-                await expect(page.locator('#perguntas dl dt:visible + dd:visible')).toHaveCount(7);
+                await expect(page.locator('#perguntas details > summary:visible')).toHaveCount(7);
               }
               for (const issue of await page.evaluate(inspect)) failures.add(name + ' ' + issue);
+              if (route === 'home') {
+                const first = page.locator('#perguntas details').first();
+                await first.evaluate((entry: HTMLDetailsElement) => { entry.open = true; });
+                await expect(first.locator('p')).toBeVisible();
+                for (const issue of await page.evaluate(inspect)) failures.add(name + ' FAQ ' + issue);
+                await first.evaluate((entry: HTMLDetailsElement) => { entry.open = false; });
+              }
               if (process.env.TYPOGRAPHY_SHOTS === '1') {
                 await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled', fullPage: true });
               }
