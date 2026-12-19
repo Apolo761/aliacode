@@ -5,8 +5,8 @@ const campaign = 'private-campaign-probe';
 const legacyCode = /\/api\/metrics|aliacode:metrics:v1|data-metrics-consent|PUBLIC_METRICS_ENABLED/i;
 const retiredUI = [
   '[data-metrics-controls]', '[data-metrics-consent]', '[data-consent-link]', '[data-metric]',
-  '#preferencias', '#projeto', '#challenge', '[data-create]', '[data-download]', '[data-run]', '#photo',
-  'a[href*="?ai="]', 'a[href*="#projeto"]',
+  '#preferencias', '#challenge', '[data-create]', '[data-download]', '[data-run]', '#photo',
+  'a[href*="?ai="]',
 ].join(', ');
 
 type StorageMode = 'fresh' | 'previous' | 'blocked';
@@ -73,7 +73,15 @@ async function audit(page: Page, origin: string, mode: StorageMode) {
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.locator('main h1')).toBeVisible();
     if (notFound) await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    else await page.locator('.closing .signature svg').scrollIntoViewIfNeeded();
+    else {
+      await page.locator('.closing .signature svg').scrollIntoViewIfNeeded();
+      await expect(page.locator('form')).toHaveCount(1);
+      const form = page.locator('#projeto form');
+      await expect(form).toHaveAttribute('action', '/api/projetos');
+      // Query strings must never seed project requests, even via hidden fields.
+      const fields = await form.evaluate((el: HTMLFormElement) => [...new FormData(el).entries()]);
+      expect(JSON.stringify(fields)).not.toContain(campaign);
+    }
     await expect(page.locator(retiredUI)).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(campaign);
     await expect(page.locator('a[href*="' + campaign + '"]')).toHaveCount(0);
@@ -99,7 +107,7 @@ for (const [path, lang] of [['/', 'pt-BR'], ['/en/', 'en']] as const) {
     await check(path + '?utm_source=Google&utm_content=' + campaign, lang);
   });
 
-  test(lang + ' ignores legacy project links and previous consent, including on the 404 page', async ({ page, baseURL }) => {
+  test(lang + ' ignores legacy campaign data and previous consent, including on the 404 page', async ({ page, baseURL }) => {
     const check = await audit(page, new URL(baseURL!).origin, 'previous');
     await check(path + '?ai=vision&utm_source=linkedin&utm_content=' + campaign + '#projeto', lang);
     await check(path + '404.html', lang, true);

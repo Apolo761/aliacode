@@ -1,13 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 
 async function checkSections(page: Page) {
-  // Only native menu and FAQ disclosures and links are interactive.
-  await expect(page.locator('button, form, input, select, textarea, dialog, [role=button], [role=tab], [role=switch]')).toHaveCount(0);
-  await expect(page.locator('.workflow a, .capabilities a, .console-frame, #sistema')).toHaveCount(0);
+  // Keep project controls confined to the inquiry section.
+  await expect(page.locator(':is(button, form, input, select, textarea):not(#projeto *)')).toHaveCount(0);
+  await expect(page.locator('dialog, [role=button], [role=tab], [role=switch]')).toHaveCount(0);
+  await expect(page.locator('.workflow a, .console-frame, #sistema')).toHaveCount(0);
+  await expect(page.locator('#solucoes .capabilities article:has(a[href^="/"])')).toHaveCount(5);
   await expect(page.locator('main')).not.toContainText(/free trial|teste gr[áa]tis|assine agora|per month per user/i);
   expect(await page.locator('main > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
     'inicio', 'integracoes', 'manifesto', 'estudio', 'solucoes', 'engenharia', 'aplicacoes',
-    'processo', 'governanca', 'perguntas', 'encerramento',
+    'processo', 'governanca', 'perguntas', 'encerramento', 'projeto',
   ]);
   const readingOrder = page.locator('main h1, main h2, .studio-art svg, .capabilities, #aplicacoes article, .workflow, #encerramento .signature svg');
   for (const block of await readingOrder.all()) {
@@ -27,7 +29,8 @@ async function checkSections(page: Page) {
   await expect(questions).toHaveCount(7);
   expect(new Set(await questions.allInnerTexts()).size).toBe(7);
   await expect(page.locator('#encerramento h2')).toHaveText(/\S/);
-  await expect(page.locator('#encerramento :is(a, .atmosphere, img, canvas:not([aria-hidden="true"]))')).toHaveCount(0);
+  await expect(page.locator('#encerramento :is(.atmosphere, img, canvas:not([aria-hidden="true"]))')).toHaveCount(0);
+  await expect(page.locator('#encerramento a[href="#projeto"]')).toBeVisible();
   await expect(page.locator('#encerramento .signature svg').first()).toBeVisible();
   const company = page.locator('footer .footer-company');
   await company.scrollIntoViewIfNeeded();
@@ -304,7 +307,8 @@ for (const javaScriptEnabled of [true, false]) {
       const links = mobile ? menu.locator('nav a')
         : page.locator('header .nav-shell > nav a, header .header-actions > .header-cta');
       await expect(links).toHaveCount(5);
-      const destinations = [...await links.all(), page.locator('#inicio a.button')];
+      const destinations = [...await links.all(), page.locator('#inicio a.button'),
+        page.locator('#inicio a[href="#projeto"]'), page.locator('#encerramento a[href="#projeto"]')];
       for (const [index, link] of destinations.entries()) {
         const inMenu = mobile && index < 5;
         if (inMenu) {

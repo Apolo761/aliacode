@@ -490,3 +490,14 @@ footer { padding-top: clamp(56px, 6vw, 85px); color: var(--muted); }
     @keyframes dissolve { from { opacity:1; } to { opacity:0; } }
   }
 }
+
+.hero-actions { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:32px; }
+.project-link { display:inline-flex; align-items:center; justify-content:center; min-height:54px; padding:12px 27px; border-radius:50px; background:#f4f2ee; color:#101010; font-weight:560; }
+.project-link:hover { background:white; box-shadow:0 0 42px #fff2; }
+.hero-actions .button { background:#0b0b0b80; border:1px solid #777; color:var(--white); margin:0; padding:12px 25px; font-size:1rem; min-height:54px; }
+.hero-actions .button:hover { background:#242424; }
+.closing .project-link { margin-top:26px; }
+@media(max-width:540px) {
+  .hero-actions { gap:8px; margin-top:24px; }
+  .hero-actions :is(.project-link,.button) { font-size:.9rem; min-height:48px; padding:10px 15px; }
+}

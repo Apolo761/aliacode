@@ -1,4 +1,8 @@
 ---
+import { pathFor } from '../lib/service-routes';
+const labels = Astro.props.locale === 'en'
+  ? ['AI voice agents', 'Industrial computer vision', 'Retail demand forecasting']
+  : ['Agentes de voz com IA', 'Visão computacional industrial', 'Previsão de demanda no varejo'];
 import { content, type Locale } from '../content/site';
 interface Props { locale: Locale }
 const { applications, stories } = content[Astro.props.locale];
@@ -62,12 +66,14 @@ const signal = Array.from({length:77},(_,i) => {
           <p class="folio">0{index+1} &nbsp; / &nbsp; {category}</p>
           <h3>{title}</h3>
           <p class="lead">{scene} {detail}</p>
+          <a class="story-link" href={pathFor(['voz','visao','previsao'][index],Astro.props.locale)}>{labels[index]}</a>
         </article>
       ))}
     </div>
   </div>
 </section>
 <style>
+  .story-link { display:inline-flex; align-items:center; min-height:44px; margin-top:14px; text-decoration:underline; text-underline-offset:5px; }
   .stories { display:grid; grid-template-columns: 2fr 3fr; gap:6%; align-items:start; }
   .section-head { position:sticky; top:max(116px,21svh); }
   article + article { margin-top:var(--space); }

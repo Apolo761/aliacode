@@ -25,7 +25,7 @@ async function inspect() {
   const range = document.createRange();
   const lines: { rect: DOMRect; label: string }[] = [];
   const excluded = 'svg, script, style, .sr-only, .skip-link:not(:focus), [hidden], details:not([open]) > :not(summary)';
-  const control = 'a[href], summary';
+  const control = 'a[href], summary, button';
   function intersects(a: DOMRect, b: DOMRect) {
     const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -142,7 +142,8 @@ if (process.env.TYPOGRAPHY === '1') {
                   '#manifesto h2', '#estudio h2', '#estudio .studio-art', '#solucoes .capabilities',
                   '#engenharia h2', '#aplicacoes h2', '#processo .workflow', '#governanca h2',
                   '#perguntas h2', '#encerramento h2', '#encerramento .signature',
-                  'footer .footer-company']
+                  '#inicio a[href="#projeto"]', '#encerramento a[href="#projeto"]',
+                  '#projeto h2', '#projeto form', 'footer .footer-company']
                 : ['.not-found .lead', '.not-found a.button'];
               for (const selector of [...common, ...sections]) {
                 await expect(page.locator(selector), name + ' ' + selector).toBeVisible();

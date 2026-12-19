@@ -3,27 +3,47 @@ import '../styles/global.css';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { company, content, routes, type Locale } from '../content/site';
+import type { Service } from '../content/services';
+import { servicePaths } from '../lib/service-routes';
 
-interface Props { locale: Locale; notFound?: boolean }
-const { locale, notFound = false } = Astro.props;
+interface Props { locale: Locale; notFound?: boolean; service?: Service }
+const { locale, notFound = false, service } = Astro.props;
 const copy = content[locale];
-const { title, description } = notFound ? copy.notFound : copy;
-const canonical = new URL(routes[locale], Astro.site);
+const solution = service?.[locale];
+const { title, description } = notFound ? copy.notFound : (solution ?? copy);
+const paths = service ? servicePaths(service) : routes;
+const canonical = new URL(paths[locale], Astro.site);
 const social = new URL(locale === 'en' ? '/share/en.jpg' : '/share/pt.jpg', Astro.site);
 // Change the shared image URL only when the cover itself changes.
 if (!notFound) {
   const bytes = readFileSync('public' + social.pathname);
   social.searchParams.set('v', createHash('sha256').update(bytes).digest('hex').slice(0, 12));
 }
-const organization = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: company.name,
-  legalName: company.legalName,
-  taxID: company.cnpj,
-  url: Astro.site,
-  description: copy.description,
-  logo: new URL('/logo-aliacode.png', Astro.site),
+const org = { '@id': new URL('/#organization', Astro.site).href };
+const site = { '@id': new URL('/#website', Astro.site).href };
+const entity = { '@id': canonical.href + '#service' };
+const trail = { '@id': canonical.href + '#breadcrumb' };
+const schema = {
+  '@context': 'https://schema.org', '@graph': [
+    {
+      '@type': 'Organization', ...org, name: company.name, legalName: company.legalName,
+      taxID: company.cnpj, url: Astro.site, description: copy.description,
+      logo: new URL('/logo-aliacode.png', Astro.site),
+    },
+    { '@type': 'WebSite', ...site, url: Astro.site, name: company.name, publisher: org, inLanguage: ['pt-BR', 'en'] },
+    {
+      '@type': 'WebPage', '@id': canonical.href + '#webpage', url: canonical,
+      name: title, description, inLanguage: locale, isPartOf: site,
+      mainEntity: solution ? entity : org, breadcrumb: solution ? trail : undefined,
+    },
+    ...(solution ? [
+      { '@type': 'Service', ...entity, provider: org, name: solution.name, serviceType: solution.name, url: canonical, description },
+      { '@type': 'BreadcrumbList', ...trail, itemListElement: [
+        { '@type': 'ListItem', position: 1, name: company.name, item: new URL(routes[locale], Astro.site) },
+        { '@type': 'ListItem', position: 2, name: solution.name, item: canonical },
+      ] },
+    ] : []),
+  ],
 };
 ---
 <!doctype html>
@@ -37,13 +57,13 @@ const organization = {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/inter-d3a6684fa201.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/newsreader-ef3883eb0767.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" type="image/avif" href="/frames/presence-1.avif" fetchpriority="high" />
+    {!service && <link rel="preload" as="image" type="image/avif" href="/frames/presence-1.avif" fetchpriority="high" />}
     {notFound ? <meta name="robots" content="noindex" /> : <>
       <link rel="canonical" href={canonical} />
-      {Object.entries(routes).map(([lang, path]) =>
+      {Object.entries(paths).map(([lang, path]) =>
         <link rel="alternate" hreflang={lang} href={new URL(path, Astro.site)} />
       )}
-      <link rel="alternate" hreflang="x-default" href={Astro.site} />
+      <link rel="alternate" hreflang="x-default" href={new URL(paths['pt-BR'], Astro.site)} />
       <meta property="og:type" content="website" />
       <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'pt_BR'} />
       <meta property="og:locale:alternate" content={locale === 'en' ? 'pt_BR' : 'en_US'} />
@@ -54,9 +74,9 @@ const organization = {
       <meta property="og:image" content={social} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={title} />
+      <meta property="og:image:alt" content={copy.title} />
       <meta name="twitter:card" content="summary_large_image" />
-      <script type="application/ld+json" set:html={JSON.stringify(organization).replace(/</g, '\\u003c')} />
+      <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
     </>}
   </head>
   <body><slot /></body>

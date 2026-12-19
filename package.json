@@ -7,7 +7,7 @@
     "build": "astro build",
     "check": "astro check && node scripts/check-dist.mjs",
     "preview": "astro preview --host 0.0.0.0",
-    "test:unit": "node --experimental-sqlite --experimental-strip-types --test tests/backend/*.test.mjs",
+    "test:unit": "node --experimental-sqlite --experimental-strip-types --test tests/backend/*.test.mjs mailer/worker.test.mjs",
     "test:e2e": "playwright test",
     "measure": "node scripts/measure.mjs"
   },

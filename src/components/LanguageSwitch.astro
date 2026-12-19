@@ -1,11 +1,11 @@
 ---
 import { content, routes, type Locale } from '../content/site';
 
-interface Props { locale: Locale }
-const { locale } = Astro.props;
+interface Props { locale: Locale; paths?: Record<Locale, string> }
+const { locale, paths = routes } = Astro.props;
 ---
 <div class="language-switch" role="group" aria-label={content[locale].languageLabel}>
-  {Object.entries(routes).map(([lang, path]) => (
+  {Object.entries(paths).map(([lang, path]) => (
     <a
       href={path}
       data-language-path={path}

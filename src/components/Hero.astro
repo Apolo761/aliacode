@@ -9,6 +9,9 @@ const h=content[Astro.props.locale].hero;
   <div class="pitch">
     <h1 id="hero-title"><span>{h.first}</span> <span>{h.second}</span></h1>
     <p class="lead">{h.lead}</p>
-    <a class="button" href="#estudio">{h.cta}</a>
+    <div class="hero-actions">
+      <a class="project-link" href="#projeto">{Astro.props.locale === 'en' ? 'Start a project' : 'Solicitar projeto'}</a>
+      <a class="button" href="#estudio">{h.cta}</a>
+    </div>
   </div>
 </section>

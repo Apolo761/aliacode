@@ -1,6 +1,6 @@
 # AliaCode
 
-Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês](https://aliacode.com/en/). O projeto usa Astro com páginas estáticas e uma única função de métricas no Cloudflare Pages. O domínio canônico é `aliacode.com`. As rotas de erro também são localizadas.
+Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês](https://aliacode.com/en/). O projeto usa Astro com páginas estáticas e funções no Cloudflare Pages para solicitações de projeto e métricas históricas. O domínio canônico é `aliacode.com`. As rotas de erro também são localizadas.
 
 ## Experiência
 
@@ -63,6 +63,14 @@ O script mede carregamentos com cache frio, deslocamento visual, bytes e tempo d
 
 O workflow [Cloud quality](.github/workflows/quality.yml) testa as branches `codex/**`, a `main` e pull requests. Quando um push em `main` passa na validação, o workflow chama o hook de publicação do projeto Pages. O segredo fica no GitHub. Confira o SHA do deploy ativo e repita os fluxos no domínio público. O workflow também aceita uma URL em `base_url` para uma execução manual sem publicação.
 
-O build da Cloudflare usa `npm run build` e publica `dist/`. O Pages inclui a função em `functions/api/metrics.js`. Configure `METRICS_DB` em bancos D1 distintos para preview e produção. A função atende apenas versões antigas. A página atual não consulta preferências e não envia eventos. Consulte o [guia de métricas históricas](docs/metricas.md) para analisar o período anterior.
+O build da Cloudflare usa `npm run build` e publica `dist/`. O Pages inclui a função em `functions/api/metrics.js`. Configure `METRICS_DB` em bancos D1 distintos para preview e produção. A função atende apenas versões antigas. A página atual não consulta preferências e não envia eventos de métricas. A função `functions/api/projetos.js` recebe dados apenas quando o visitante envia o formulário. Consulte o [guia de métricas históricas](docs/metricas.md) para analisar o período anterior.
 
 Para reverter uma publicação problemática, restaure o último deploy de produção validado no Pages. Confira as duas páginas e os erros 404, preserve os bancos e corrija a origem do problema antes do próximo push em `main`.
+
+## Páginas de serviço e descoberta
+
+O projeto publica cinco pares de páginas de serviço e as duas versões da página inicial. Edite os exemplos, perguntas, títulos e descrições em [services.ts](src/content/services.ts). Os exemplos são ilustrativos. O componente [ServicePage](src/components/ServicePage.astro) gera o HTML completo, incluindo as etapas do piloto e o formulário. As duas rotas dinâmicas usam slugs localizados. O [sitemap](src/pages/sitemap.xml.ts), os links de idioma e os metadados usam os mesmos [pares de rotas](src/lib/service-routes.ts).
+
+Antes de trocar um slug, preserve a URL anterior com redirecionamento permanente. Teste as URLs e os idiomas nas duas direções. O script de validação confere o HTML gerado e o grafo JSON-LD. O FAQ permanece legível sem JavaScript. O domínio canônico é sempre aliacode.com, inclusive nas versões para compartilhamento.
+
+Para avaliar resultados, consulte o Search Console por país, idioma, página e consulta. Compare períodos equivalentes de 28 dias após a indexação. Separe buscas de marca das demais. Acompanhe o conjunto de URLs de cada tema para distinguir novas visitas de mudanças entre páginas. Avalie solicitações válidas por serviço separadamente dos cliques. As páginas não gravam eventos de navegação. Consulte o [guia do formulário](docs/projetos.md) para conferir a entrega das solicitações.

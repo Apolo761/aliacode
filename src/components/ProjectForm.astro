@@ -1,0 +1,106 @@
+---
+import type { Locale } from '../content/site';
+import type { Service } from '../content/services';
+interface Props { locale: Locale; service?: Service }
+const { locale, service } = Astro.props;
+const en = locale === 'en';
+---
+<section class="chapter project" id="projeto" aria-labelledby="project-title">
+  <div class="wrap project-grid">
+    <div class="section-head">
+      <p class="eyebrow">{en ? 'New project' : 'Novo projeto'}</p>
+      <h2 id="project-title">{en ? 'What would you like to change?' : 'O que você quer mudar na sua operação?'}</h2>
+      <p class="lead">{en ? 'Tell us where your team gets stuck. We’ll review your request and get in touch to discuss the next step.' : 'Conte onde sua equipe perde tempo. Vamos analisar o pedido e entrar em contato para conversar sobre o próximo passo.'}</p>
+      {service && <p class="context">{service[locale].name}</p>}
+    </div>
+    <div>
+      <form method="post" action="/api/projetos" aria-labelledby="project-title">
+        <input type="hidden" name="locale" value={locale}/>
+        <input type="hidden" name="service" value={service?.id ?? 'geral'}/>
+        <label hidden>Website<input type="text" name="website" tabindex="-1" autocomplete="off"/></label>
+        <label>{en ? 'Name' : 'Nome'}<input name="name" type="text" autocomplete="name" required minlength="2" maxlength="100" /></label>
+        <label>{en ? 'Email' : 'E-mail'}<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+        <label>{en ? 'Company (optional)' : 'Empresa (opcional)'}<input name="company" type="text" autocomplete="organization" maxlength="120"/></label>
+        <label>{en ? 'Phone (optional)' : 'Telefone (opcional)'}<input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+        <label class="wide">{en ? 'Project overview' : 'Resumo do projeto'}
+          <textarea name="project" required minlength="10" maxlength="2000" rows="4" aria-describedby="project-hint" placeholder={en ? 'What happens today? What would a better outcome look like?' : 'Como a tarefa funciona hoje? Que resultado você espera?'}></textarea>
+        </label>
+        <p class="wide" id="project-hint">{en ? 'At least 10 characters. Leave out confidential details. AliaCode uses this information to assess your project and contact you.' : 'Mínimo de 10 caracteres. Evite dados confidenciais. A AliaCode usa essas informações para avaliar o projeto e entrar em contato.'}</p>
+        <button type="submit" class="button" data-progress={en ? 'Sending…' : 'Enviando…'}>{en ? 'Request a project' : 'Solicitar projeto'}</button>
+      </form>
+      <div id="project-message" tabindex="-1" role="status" aria-live="polite">
+        <p hidden data-success>{en ? 'Request received. Our team will contact you using the details you provided.' : 'Solicitação recebida. Nossa equipe vai entrar em contato pelos dados informados.'}</p>
+        <p hidden data-invalid>{en ? 'Check your name, email, phone and project overview, then try again.' : 'Confira o nome, o e-mail, o telefone e o resumo do projeto antes de tentar novamente.'}</p>
+        <p hidden data-failure>{en ? 'We could not confirm your request. Try again later or email' : 'Não conseguimos confirmar sua solicitação. Tente mais tarde ou escreva para'} <a href="mailto:contato@aliacode.com">contato@aliacode.com</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#projeto form')!;
+  const message = document.querySelector<HTMLElement>('#project-message')!;
+  const button = form.querySelector('button')!;
+  const label = button.textContent;
+  function showMessage(status?: 'success' | 'invalid' | 'failure') {
+    for (const p of message.querySelectorAll('p')) p.hidden = !status || !(status in p.dataset);
+    if (status) message.focus();
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    showMessage();
+    const data = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) data.set(key, String(value).trim());
+    if ((data.get('name')?.length ?? 0) < 2 || (data.get('project')?.length ?? 0) < 10) {
+      showMessage('invalid');
+      return;
+    }
+    button.disabled = true;
+    button.textContent = button.dataset.progress!;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 18000);
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST', headers: { Accept: 'application/json' }, body: data,
+        signal: controller.signal, redirect: 'error', referrerPolicy: 'origin',
+      });
+      if (response.ok && (await response.json()).ok === true) {
+        form.reset();
+        form.hidden = true;
+        showMessage('success');
+      } else showMessage(response.status === 400 ? 'invalid' : 'failure');
+    } catch {
+      showMessage('failure');
+    } finally {
+      clearTimeout(timer);
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+</script>
+
+<style>
+  .project-grid { display:grid; grid-template-columns: .88fr 1.12fr; gap:8%; }
+  .section-head { margin:0; }
+  .lead { margin-top:22px; max-width:42ch; }
+  .context { margin-top:24px; color:#ccc; }
+  form:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 18px; align-items:start; }
+  label { font-size:.9375rem; color:#dedede; }
+  .wide,button { grid-column:1/-1; }
+  input,textarea {
+    color:#fff; background:#101010; font:400 1rem/1.45 var(--sans);
+    width:100%; border:1px solid #656565; padding:12px 14px;
+    border-radius:9px; margin-top:8px; display:block;
+  }
+  textarea { resize:vertical; min-height:120px; }
+  textarea::placeholder { color:#a0a0a0; }
+  #project-hint { font-size:.875rem; color:#b5b5b5; }
+  button { cursor:pointer; margin:0; border:0; font-family:var(--sans); justify-self:start; }
+  button:disabled { cursor:wait; opacity:.8; }
+  #project-message p { padding:20px 0; max-width:45ch; color:#eee; }
+  #project-message a { text-decoration:underline; overflow-wrap:anywhere; }
+  #project-message [data-success] { font:400 2rem/1.22 var(--display); border-top:1px solid #666; }
+  @media(max-width:860px){.project-grid{grid-template-columns:1fr;gap:38px}}
+  @media(max-width:540px){form:not([hidden]){grid-template-columns:1fr;gap:18px}button{width:100%}}
+</style>

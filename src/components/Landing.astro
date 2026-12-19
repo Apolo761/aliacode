@@ -5,6 +5,7 @@ import Hero from './Hero.astro';
 import Engineering from './Engineering.astro';
 import Applications from './Applications.astro';
 import StudioArt from './StudioArt.astro';
+import ProjectForm from './ProjectForm.astro';
 import Signature from './Signature.astro';
 import Logo from './Logo.astro';
 import Workflow from './Workflow.astro';
@@ -18,9 +19,9 @@ const { locale } = Astro.props;
 const c = content[locale];
 const { faq } = narrative[locale];
 const footer = [
-  [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]], ['integracoes',locale === 'en' ? 'Integrations' : 'Integrações']],
+  [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]], ['sistemas',c.capabilities[3][0]], ['documentos',c.capabilities[2][0]]],
   [['engenharia',locale === 'en' ? 'Decision flow' : 'Fluxo de decisão'], ['aplicacoes',c.applications[0]], ['processo',c.process[0]], ['governanca',c.governance[0]]],
-  [['manifesto','Manifesto'], ['estudio', c.studio[0]], ['perguntas',faq.title], ['inicio',c.top]],
+  [['manifesto','Manifesto'], ['estudio', c.studio[0]], ['perguntas',faq.title], ['projeto',locale === 'en' ? 'Start a project' : 'Solicitar projeto'], ['inicio',c.top]],
 ];
 const [governance, question, limit, ...rules] = c.governance;
 ---
@@ -127,8 +128,10 @@ const [governance, question, limit, ...rules] = c.governance;
       <div class="pitch" data-motion>
         <h2 id="closing-title">{c.close[0]} <span>{c.close[1]}</span></h2>
         <p class="lead">{c.close[2]}</p>
+        <a class="project-link" href="#projeto">{locale === 'en' ? 'Start a project' : 'Solicitar projeto'}</a>
       </div>
     </section>
+    <ProjectForm locale={locale}/>
   </main>
   <footer>
     <div class="wrap">
