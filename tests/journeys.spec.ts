@@ -50,25 +50,51 @@ test('the entire page reads on scroll without a click or an inference runtime', 
   expect(errors).toEqual([]);
 });
 
-test('the code wave moves without a pointer and rests offscreen or with reduced motion', async ({ page }) => {
+test('the code transition moves between the logos and manifesto and rests offscreen or with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const center = (selector: string) => page.locator(selector).evaluate(el =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await center('#integracoes');
-  const wave = page.locator('#integracoes canvas.code-art');
-  await expect(wave).toHaveAttribute('aria-hidden', 'true');
-  await expect(wave).toHaveCSS('pointer-events', 'none');
-  await expect(wave).toHaveClass(/\bin-frame\b/);
+  const transition = page.locator('#integracoes canvas.code-art');
+  await expect(transition).toHaveAttribute('aria-hidden', 'true');
+  await expect(transition).toHaveCSS('pointer-events', 'none');
+  await expect(transition).toHaveClass(/\bin-frame\b/);
+  await expect(transition).toHaveCSS('opacity', '1');
+  await expect.poll(() => transition.evaluate(canvas => {
+    const box = canvas.getBoundingClientRect();
+    const seam = document.querySelector('#manifesto')!.getBoundingClientRect().top;
+    return {
+      fullWidth: Math.abs(box.left) <= 1 && Math.abs(box.right - document.documentElement.clientWidth) <= 1,
+      crossesSeam: box.top < seam && box.bottom > seam,
+      belowLogos: [...document.querySelectorAll('#integracoes li')].every(li => li.getBoundingClientRect().bottom <= box.top),
+      aboveText: [...document.querySelectorAll('#manifesto p, #manifesto h2')].every(el => el.getBoundingClientRect().top >= box.bottom),
+    };
+  })).toEqual({ fullWidth: true, crossesSeam: true, belowLogos: true, aboveText: true });
+
+  const colors = await transition.evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!;
+    const row = (y: number) => ctx.getImageData(0, y, canvas.width, 1).data;
+    const solid = (y: number, rgba: number[]) => row(y).every((channel, i) => channel === rgba[i % 4]);
+    const middle = row(Math.floor(canvas.height / 2)).filter((_, i) => i % 4 === 0);
+    return {
+      black: solid(0, [5, 5, 5, 255]),
+      white: solid(canvas.height - 1, [233, 233, 231, 255]),
+      contrast: Math.max(...middle) - Math.min(...middle),
+    };
+  });
+  expect(colors.black).toBe(true);
+  expect(colors.white).toBe(true);
+  expect(colors.contrast).toBeGreaterThan(16);
 
   // Compare tiny copies inside the browser, without exporting full frames.
-  const sample = await wave.evaluateHandle((canvas: HTMLCanvasElement) => {
+  const sample = await transition.evaluateHandle((canvas: HTMLCanvasElement) => {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
     ctx.canvas.width = 128;
     ctx.canvas.height = 40;
     let last: Uint8ClampedArray | undefined;
     return () => {
-      ctx.fillRect(0, 0, 128, 40); // Match the dark backdrop even for transparent glyphs.
+      ctx.fillRect(0, 0, 128, 40);
       ctx.drawImage(canvas, 0, 0, 128, 40);
       const pixels = ctx.getImageData(0, 0, 128, 40).data;
       const before = last;
@@ -85,17 +111,17 @@ test('the code wave moves without a pointer and rests offscreen or with reduced 
   for (let i = 0; i < 2; i++) await expect.poll(changes).toBeGreaterThan(32);
 
   await center('#processo');
-  await expect(wave).not.toHaveClass(/\bin-frame\b/);
+  await expect(transition).not.toHaveClass(/\bin-frame\b/);
   await changes();
   await page.evaluate(async () => {
     for (let i = 0; i < 12; i++) await new Promise<number>(resolve => requestAnimationFrame(resolve));
   });
   expect(await changes()).toBe(0);
   await center('#integracoes');
-  await expect(wave).toHaveClass(/\bin-frame\b/);
+  await expect(transition).toHaveClass(/\bin-frame\b/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(wave).toBeHidden();
-  await expect(wave).not.toHaveClass(/\bin-frame\b/);
+  await expect(transition).toBeHidden();
+  await expect(transition).not.toHaveClass(/\bin-frame\b/);
 });
 
 test('scroll reveals the studio, solutions and process illustrations only once', async ({ page }) => {

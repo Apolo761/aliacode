@@ -17,19 +17,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The first ribbon bridges the two existing margins without shifting content. */
-  .integrations:has(.ribbon) { border-color: transparent; }
+  .integrations:has(.dissolve) { border-color: transparent; }
   .code-art { opacity: 0; transition: opacity .55s ease-out; }
   .code-art.painted { opacity: 1; }
   .studio-art.is-visible .code-art { transition-delay: .4s; }
   .stories .is-visible .code-art { transition-delay: .9s; }
   .stories .is-visible .map { transition-delay: 1.6s; }
-  .code-art.ribbon {
+  /* The last child sits at the end of the logo grid. Share the two sections'
+     existing padding so both colours meet across the full viewport. */
+  .code-art.dissolve {
     top: auto;
     bottom: auto;
-    height: calc(var(--space) * 1.54);
-    translate: 0 calc(-50% - var(--space));
-    mask-image: linear-gradient(transparent, black 16% 84%, transparent);
+    height: calc(var(--space) * 1.72);
+    translate: 0 calc(var(--space) - 50%);
   }
   .manifesto .wrap, .safeguards .section-head, .studio-art, .illustration, .signature { position: relative; }
   .manifesto .code-art {
@@ -43,11 +43,15 @@
     height: clamp(132px, 13vw, 190px);
   }
   @media (max-width:800px) {
+    .code-art.dissolve {
+      height: calc(var(--space) * 1.4);
+      translate: 0 calc(var(--space) * .82 - 50%);
+    }
     .manifesto .code-art {
       left: auto;
-      top: -38px;
+      top: -26px;
       width: min(26%, 120px);
-      height: 90px;
+      height: 76px;
     }
     .safeguards .code-art {
       left: auto;

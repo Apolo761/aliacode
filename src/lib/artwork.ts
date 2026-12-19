@@ -10,6 +10,8 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
   const dark = name === 'knot';
   const closing = name === 'tide';
   const atlas = document.createElement('canvas').getContext('2d')!;
+  const field = name === 'dissolve' ? document.createElement('canvas').getContext('2d') : null;
+  let tones: ImageData;
   let width = 0, height = 0, ratio = 0, cell = 0, font = 0;
   let mx = 0, my = 0, force = 0;
   let light: Uint8ClampedArray | undefined;
@@ -32,18 +34,26 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     font = dark ? min(10, max(6, w / 22)) : min(closing ? 16 : 14, max(10, w / 57));
     cell = Math.ceil(font * ratio * 1.4);
     atlas.canvas.width = cell * glyphs.length;
-    atlas.canvas.height = cell;
+    atlas.canvas.height = field ? cell * 2 : cell;
     atlas.fillStyle = dark ? '#141412' : '#fff';
     atlas.font = font * ratio + 'px ui-monospace, monospace';
     atlas.textAlign = 'center';
     atlas.textBaseline = 'middle';
     for (let i = 0; i < glyphs.length; i++)
       atlas.fillText(glyphs[i], (i + .5) * cell, cell * .5);
+    if (field) {
+      atlas.fillStyle = '#050505';
+      for (let i = 0; i < glyphs.length; i++)
+        atlas.fillText(glyphs[i], (i + .5) * cell, cell * 1.5);
+      field.canvas.width = min(480, Math.ceil(width / 3));
+      field.canvas.height = Math.ceil(height / 3);
+      tones = field.createImageData(field.canvas.width, field.canvas.height);
+    }
   }
 
-  function letter(x: number, y: number, weight: number, opacity: number) {
+  function letter(x: number, y: number, weight: number, opacity: number, inverse = false) {
     if (opacity < .045) return;
-    if (force && abs(x - mx) < 105 && abs(y - my) < 105) {
+    if (!field && force && abs(x - mx) < 105 && abs(y - my) < 105) {
       const pull = force * max(0, 1 - Math.hypot(x - mx, y - my) / 105);
       x += (x - mx) * pull * .45;
       y += (y - my) * pull * .45;
@@ -52,16 +62,77 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     }
     const size = cell / ratio;
     ctx.globalAlpha = clamp(opacity);
-    ctx.drawImage(atlas.canvas, Math.floor(clamp(weight) * (glyphs.length - 1)) * cell, 0, cell, cell,
+    ctx.drawImage(atlas.canvas, Math.floor(clamp(weight) * (glyphs.length - 1)) * cell, inverse ? cell : 0, cell, cell,
       x - size / 2, y - size / 2, size, size);
+  }
+
+  // The paper and its characters share the same moving contour. Sample the
+  // underlying ink at low resolution, then place crisp glyphs on either side.
+  function dissolve(t: number, progress: number) {
+    if (!field) return;
+    const { width: cols, height: rows, data } = tones;
+    const phase = t * .39;
+    const span = min(8.2, 4 + width / 325);
+    // Bend the whole edge near the pointer rather than scattering letters
+    // away from the boundary. Scrolling down lets the paper rise a little.
+    const touch = force * .026 * sin(PI * (my / height - .5)) * clamp(1 - abs(my / height - .5));
+    const level = .5 + .045 * (.5 - clamp(progress));
+    const edge = (x: number) => {
+      const u = span * x;
+      const drift = u + .65 * sin(u * 1.38 - phase);
+      const bend = touch && touch / (1 + ((x * width - mx) / 95) ** 2);
+      return level + bend + .126 * sin(drift + phase * .77) + .046 * cos(2.22*u - phase)
+        + .017 * sin(4.1*drift + phase) + .008 * cos(8*u + phase * 1.4);
+    };
+    for (let i = 0; i < cols; i++) {
+      const x = (i+.5) / cols;
+      const boundary = edge(x);
+      const soft = .176 + .053 * sin(x * span * 3.2 - phase * 1.25);
+      for (let j = 0; j < rows; j++) {
+        const v = (j+.5) / rows;
+        const d = v - boundary;
+        const eddy = .017 * sin(11*v + span*x*7 - phase) + .012 * sin(32*v - 16*span*x + phase);
+        const p = clamp(.5 + (d + eddy) / (2 * soft));
+        const gray = p * p * (3 - 2*p);
+        const k = 4 * (j*cols + i);
+        data[k] = data[k+1] = 5 + 228 * gray;
+        data[k+2] = 5 + 226 * gray;
+        data[k+3] = 255;
+      }
+    }
+    field.putImageData(tones, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(field.canvas, 0, 0, canvas.width / ratio, canvas.height / ratio);
+
+    // Flow along the contour. Keep each fleck's offset stable as it travels.
+    const dx = font * .73, dy = font * .9;
+    const n = Math.ceil(.36 * height / dy);
+    for (let j = -n; j <= n; j++) {
+      const offset = t * (.61 + .4 * sin(j * .73)) + (j+n) * .41;
+      for (let i = -1; i <= width / dx; i++) {
+        const id = (i - Math.floor(offset)) * 41.72 + j * 73.14;
+        const seed = sin(id * 5.12);
+        const x = (i + offset % 1 + seed * .19) * dx;
+        const u = x / width;
+        const d = (j + .31 * cos(id) + .65 * sin(span*u*3 + j*.52 - phase)) * dy / height;
+        const y = edge(u) + d;
+        const fade = clamp((min(y, 1-y) - .09) * 11);
+        if (!fade) continue;
+        const scatter = .5 + .5 * sin(id * 1.6);
+        const feather = .29 + .075 * sin(span*u*2.75 + j*.3 - phase);
+        const ink = d + seed * .064 + .023 * sin(7*span*u + j - phase);
+        const alpha = clamp(.97 - abs(d)/feather - .48 * scatter);
+        const strength = clamp(.85 - abs(d)*2.45 + seed*.29 + .18*sin(id+t));
+        letter(x, y * height, strength, fade * alpha * clamp(abs(ink)*38), ink > 0);
+      }
+    }
   }
 
   // A ruled surface. The front and back edges have different frequencies,
   // so the threads fan out and fold back across one another as the page moves.
   function fabric(t: number) {
     const cols = min(190, Math.ceil(width / (font * .75)));
-    const rows = closing ? min(18, Math.round(height / 19)) : width < 800 ? 7 : 9;
-    const span = closing ? 6.5 : width < 800 ? 6 : 10;
+    const rows = min(18, Math.round(height / 19));
     const phase = t * .82;
     for (let j = 0; j < rows; j++) {
       const z = j / (rows - 1);
@@ -72,7 +143,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
       for (let i = -1; i <= cols; i++) {
         const u = (i + drift) / cols;
         const x = width * u;
-        const a = u * span - phase;
+        const a = u * 6.5 - phase;
         const y = height * (.5 + .21 * sin(a + z * 2) + .12 * cos(a * .65 + phase * .65 - z * 2.8)
           + (z - .5) * (.22 + .16 * sin(a + phase * .36)));
         const glint = .5 + .5 * cos(2.4 * a + z * 4.6 + phase);
@@ -251,7 +322,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     }
   }
 
-  const render = ({ribbon:fabric, knot, stack, audio, inspection, map, print:fingerprint, tide:fabric})[name]!;
+  const render = ({dissolve, knot, stack, audio, inspection, map, print:fingerprint, tide:fabric})[name]!;
   return (seconds, x, y, intensity) => {
     const rect = canvas.getBoundingClientRect();
     const w = Math.round(rect.width), h = Math.round(rect.height);
@@ -263,7 +334,7 @@ export function createArtwork(ctx: CanvasRenderingContext2D, name: string): Draw
     force = intensity;
     ctx.clearRect(0, 0, w, h);
     const progress = (innerHeight - rect.top) / (innerHeight + h);
-    render(seconds + progress * 2.4);
+    render(seconds + progress * 2.4, progress);
     if (!canvas.classList.contains('painted')) canvas.classList.add('painted');
   };
 }

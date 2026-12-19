@@ -4,7 +4,7 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-A abertura usa um retrato criado com IA. Os caracteres acompanham as áreas claras da imagem, mudam lentamente e reagem ao mouse. Ao rolar, eles formam a onda das integrações, o nó do manifesto, as camadas do estúdio, os exemplos de aplicação, a digital de governança e a onda final.
+A abertura usa um retrato criado com IA. Os caracteres acompanham as áreas claras da imagem, mudam lentamente e reagem ao mouse. Entre os logos das integrações e o manifesto, os caracteres passam de claros a escuros na transição entre os dois fundos. Eles também formam o nó do manifesto, as camadas do estúdio, os exemplos de aplicação, a digital de governança e a onda final.
 
 As animações abaixo da abertura carregam na primeira rolagem ou após 1,9 segundo. A página pausa os ciclos fora da área visível e em abas ocultas. Com movimento reduzido, o retrato mantém os caracteres estáticos e as demais ilustrações usam sua versão vetorial. O conteúdo continua disponível sem JavaScript ou Canvas.
 

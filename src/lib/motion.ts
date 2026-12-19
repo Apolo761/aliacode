@@ -59,12 +59,11 @@ function mount() {
     if (!ctx) return;
     canvas.setAttribute('aria-hidden', 'true');
     canvas.className = 'code-art ' + name;
-    if (name === 'ribbon') host.prepend(canvas);
-    else host.append(canvas);
+    host.append(canvas);
     drawings.set(canvas, createArtwork(ctx, name));
     viewport.observe(canvas);
   }
-  add('#integracoes', 'ribbon');
+  add('#integracoes', 'dissolve');
   add('#manifesto .wrap', 'knot');
   add('.studio-art', 'stack');
   add('#aplicacoes article:nth-child(1) .illustration', 'audio');
