@@ -1,34 +1,5 @@
-import type { Locale } from './site';
-
-interface Narrative {
-  voice: { label:string; quote:string; copy:string };
-  forecast: { label:string; title:string; copy:string; stock:string; gap:string };
-  method: { label:string; title:string; steps:readonly (readonly [string,string])[] };
-  faq: { title:string; entries:readonly (readonly [string,string])[] };
-}
-
 export const narrative = {
   'pt-BR': {
-    voice: {
-      label:'Agentes de voz em atendimento',
-      quote:'“Sexta pode. Mas só depois das três.”',
-      copy:'O cliente quer mudar a entrega. O agente descarta a rota das 14h, encontra uma vaga às 16h e confirma o horário com ele antes de alterar a agenda da transportadora.',
-    },
-    forecast: {
-      label:'Previsão de demanda no varejo',
-      title:'Oito dias de estoque. Doze até a entrega.',
-      copy:'A IA cruza as vendas de cada loja com o prazo de reposição. Para cobrir os quatro dias de diferença, indica de qual filial transferir mercadoria sem esvaziar outra prateleira.',
-      stock:'8 dias com estoque', gap:'4 dias sem cobertura',
-    },
-    method: {
-      label:'Como desenvolvemos',
-      title:'Da primeira amostra à linha de produção.',
-      steps:[
-        ['Definir o critério','Acompanhamos um turno com os inspetores. Separamos peças boas, defeitos conhecidos e casos em que até os especialistas discordam.'],
-        ['Medir os erros','O modelo avalia um novo lote em paralelo com a equipe. Contamos quantos defeitos passaram e quantas peças boas ele teria rejeitado.'],
-        ['Integrar à rotina','Ligamos o modelo ao sistema de qualidade. A equipe revisa as dúvidas e registra as correções que vão orientar a próxima versão.'],
-      ],
-    },
     faq: {
       title:'Perguntas frequentes',
       entries:[
@@ -43,26 +14,6 @@ export const narrative = {
     },
   },
   en: {
-    voice: {
-      label:'Voice agents in customer service',
-      quote:'“Friday works. But only after three.”',
-      copy:'A customer calls to reschedule a delivery. The agent rules out the 2 pm route, finds a 4 pm slot and confirms it with the caller before updating the carrier’s schedule.',
-    },
-    forecast: {
-      label:'Demand forecasting in retail',
-      title:'Eight days of stock. Twelve until delivery.',
-      copy:'AI compares sales at each store with delivery schedules. It identifies a nearby branch that can cover the four-day gap without running short itself.',
-      stock:'8 days in stock', gap:'4 days short',
-    },
-    method: {
-      label:'How we build',
-      title:'From the first sample to the production line.',
-      steps:[
-        ['Set the standard','We spend a shift with inspectors. Together we sort good parts, known defects and cases where even experienced inspectors disagree.'],
-        ['Measure mistakes','The model and the team assess a fresh batch independently. We count the defects the model missed and the good parts it would have rejected.'],
-        ['Connect to the line','We integrate the model into the quality system. Inspectors review uncertain cases and log corrections that inform the next version.'],
-      ],
-    },
     faq: {
       title:'Frequently asked questions',
       entries:[
@@ -76,4 +27,4 @@ export const narrative = {
       ],
     },
   },
-} as const satisfies Record<Locale,Narrative>;
+} as const;

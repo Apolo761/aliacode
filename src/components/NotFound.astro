@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Logo from './Logo.astro';
-import Avenue from './Avenue.astro';
+import Atmosphere from './Atmosphere.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 import { content, routes, type Locale } from '../content/site';
 interface Props {locale:Locale}
@@ -9,17 +9,17 @@ const {locale}=Astro.props;
 const {home,notFound}=content[locale];
 ---
 <Layout locale={locale} notFound>
-  <header class="site-header"><div class="wrap nav-shell">
+  <header class="site-header"><div class="nav-shell">
     <a class="brand" href={routes[locale]} aria-label={home}><Logo /></a>
     <LanguageSwitch locale={locale}/>
   </div></header>
   <main class="hero not-found">
-    <Avenue />
-    <div class="wrap hero-stage"><div class="hero-copy">
+    <Atmosphere priority/>
+    <div class="pitch">
       <p class="eyebrow">{notFound.label}</p>
       <h1>{notFound.heading}</h1>
       <p class="lead">{notFound.description}</p>
       <a class="button" href={routes[locale]}>{notFound.back}</a>
-    </div></div>
+    </div>
   </main>
 </Layout>

@@ -5,11 +5,11 @@
  * no mesmo idioma e tamanho de tela. Use as mesmas condições de rede e navegador.
  *
  * Chromium sem throttling, um contexto novo por amostra, em série. Mede a
- * abertura até 1 s após load, fonte e foto principal prontas.
+ * abertura até 1 s após load, fontes e foto principal prontas.
  * heroResponseMs mede o fim da resposta da foto desde o início da navegação.
  * bodyBytes inclui o HTML e os corpos HTTP codificados, sem cabeçalhos.
  * jsDecodedBytes soma JS externo descomprimido e executável inline no HTML.
- * As medidas com prefixo full incluem a rolagem até as demais fotografias.
+ * As medidas com prefixo full incluem a rolagem até o encerramento.
  * A saída não inclui URLs, mensagens de console, cabeçalhos ou conteúdo da página.
  */
 import { readFile } from 'node:fs/promises';
@@ -52,7 +52,7 @@ function observe() {
 
 function capture() {
   const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
-  const hero = document.querySelector('.hero .avenue img').currentSrc;
+  const hero = document.querySelector('.hero .atmosphere img').currentSrc;
   const scripts = entries.filter(e => e.initiatorType === 'script' || /\.m?js$/.test(new URL(e.name).pathname));
   const images = entries.filter(e => e.initiatorType === 'img' || /\.(avif|webp|png|jpe?g|svg)$/.test(new URL(e.name).pathname));
   const inline = [...document.scripts].filter(s => !s.src && (!s.type || /^(module|text\/javascript)$/.test(s.type)));
@@ -67,7 +67,8 @@ function capture() {
     decodedBytes: bytes(entries, 'decodedBodySize'),
     jsDecodedBytes: bytes(scripts, 'decodedBodySize') +
       inline.reduce((n, s) => n + new TextEncoder().encode(s.textContent).length, 0),
-    fontLoaded: [...document.fonts].some(font => font.status === 'loaded'),
+    fontLoaded: ['Inter', 'Newsreader'].every(name =>
+      [...document.fonts].some(font => font.family.replace(/["']/g, '') === name && font.status === 'loaded')),
   };
 }
 
@@ -110,13 +111,13 @@ async function measure(browser, path, viewport) {
     });
     await page.goto(new URL(path, base).href);
     stage = 'load';
-    const hero = await page.locator('.hero .avenue img').evaluate(decodedSource);
-    if (!/\.avif$/.test(hero) || hero.includes('-m-') !== (viewport.width <= 700)) errors.push('hero/source');
+    const hero = await page.locator('.hero .atmosphere img').evaluate(decodedSource);
+    if (hero !== '/frames/presence-1.avif') errors.push('hero/source');
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    if (await page.locator('.hero canvas').count()) errors.push('hero/unexpected-canvas');
-    if (!await page.locator('.hero .avenue .trails path').count()) errors.push('hero/trails');
-    if (!await page.locator('.hero h1 .lettering').isVisible()) errors.push('hero/lettering');
-    if (await page.locator('.hero .overture .wordmark').count() !== 1) errors.push('hero/overture');
+    if (!await page.locator('header.site-header .brand svg').isVisible()) errors.push('header/logo');
+    if (!await page.locator('.hero .pitch h1').isVisible()) errors.push('hero/headline');
+    if (!await page.locator('.hero .pitch a[href="#sistema"]').isVisible()) errors.push('hero/anchor');
+    if (await page.locator('.hero .atmosphere canvas[aria-hidden=true]').count() !== 1) errors.push('hero/canvas');
     stage = 'capture';
     await page.waitForTimeout(1000);
     Object.assign(result, await page.evaluate(capture), {
@@ -125,28 +126,20 @@ async function measure(browser, path, viewport) {
     if (!result.fontLoaded) errors.push('font/missing');
     if (result.lcpMs === null || result.fcpMs === null) errors.push('missing-paint');
     if (!Number.isFinite(result.heroResponseMs)) errors.push('hero/missing-timing');
-    stage = 'engravings';
-    const prints = await page.locator('#aplicacoes canvas[data-engraving]').all();
-    if (prints.length !== 3) errors.push('engravings/count');
-    for (const print of prints) await print.scrollIntoViewIfNeeded();
-    for (const [name, selector] of [
-      ['logistics', '#logistica img'],
-      ['voice', '#voz img'],
-      ['demand', '#demanda img'],
-      ['studio', '.studio-shot img'],
-      ['closing', '.closing img'],
-    ]) {
-      stage = name;
-      const image = page.locator(selector);
-      await image.scrollIntoViewIfNeeded();
-      await page.waitForFunction(target => document.querySelector(target)?.complete, selector);
-      await image.evaluate(decodedSource);
-      if (await image.getAttribute('loading') !== 'lazy') errors.push(name + '/loading');
+    for (const id of ['integracoes', 'sistema', 'processo', 'solucoes', 'aplicacoes', 'perguntas']) {
+      stage = id;
+      const section = page.locator('#' + id);
+      await section.scrollIntoViewIfNeeded();
+      if (!await section.isVisible()) errors.push(id + '/hidden');
     }
+    stage = 'closing';
+    const closing = page.locator('#encerramento.closing .atmosphere img');
+    await closing.scrollIntoViewIfNeeded();
+    if (await closing.getAttribute('loading') !== 'lazy') errors.push('closing/loading');
+    if (await closing.evaluate(decodedSource) !== hero) errors.push('closing/source');
     stage = 'content';
-    if (!await page.locator('#metodo').isVisible()) errors.push('method/missing');
     const questions = await page.locator('#perguntas dt, #perguntas dd').evaluateAll(items =>
-      items.length >= 12 && items.length % 2 === 0 && items.every((item, index) =>
+      items.length === 14 && items.every((item, index) =>
         item.tagName === (index % 2 ? 'DD' : 'DT') && item.textContent.trim() &&
         item.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
     if (!questions) errors.push('faq/content');

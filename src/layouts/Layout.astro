@@ -32,10 +32,11 @@ const organization = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="theme-color" content="#060606" />
+    <meta name="theme-color" content="#050505" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/inter-v3.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/newsreader-1.woff2" as="font" type="font/woff2" crossorigin />
     {notFound ? <meta name="robots" content="noindex" /> : <>
       <link rel="canonical" href={canonical} />
       {Object.entries(routes).map(([lang, path]) =>

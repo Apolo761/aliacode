@@ -4,25 +4,23 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-O conteúdo completo é legível em ordem, sem cliques. A abertura revela a avenida com cortes do logotipo e rastros de luz. Em telas com mouse, a iluminação da foto responde ao ponteiro se a preferência de movimento permitir. Os títulos são letreiros vetoriais em português e inglês com equivalentes em HTML.
+A abertura usa um retrato criado com IA. Uma camada de caracteres acompanha as áreas claras da imagem e reage ao movimento do mouse. A animação para após a entrada ou quando o ponteiro fica parado. Com movimento reduzido, os caracteres são estáticos. Sem JavaScript ou Canvas, permanecem o retrato e todo o conteúdo em HTML.
 
-As três gravuras das aplicações são curvas geradas no navegador. Entram uma vez ao chegar à tela. Com movimento reduzido, as peças já aparecem completas. Sem JavaScript, os textos, as fotos e a localização dos veículos continuam disponíveis.
+O painel de pedidos, as três etapas de confirmação do endereço e a ligação para reagendar uma entrega usam dados ilustrativos. As integrações mostram exemplos de sistemas que podem ser conectados. O FAQ tem sete respostas abertas e os links de navegação levam a seções da página ou à versão no outro idioma.
 
-Depois do pátio, as cenas de voz e previsão mostram uma remarcação de entrega e um intervalo de quatro dias sem estoque. São exemplos ilustrativos. A seção do estúdio apresenta o problema de classificação retomado no método. O FAQ tem sete respostas visíveis no HTML, inclusive com JavaScript desativado.
+A página serve localmente Inter, [Newsreader](https://fonts.google.com/specimen/Newsreader) e os símbolos do [Simple Icons](https://simpleicons.org/). As licenças acompanham os arquivos em `public/fonts/` e `public/integrations/`.
 
-As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento usa a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
-
-O exemplo de logística usa a saída pré-calculada do EfficientDet Lite0 em uma imagem fixa de 1140 × 760. O array `fleet` em [Landing.astro](src/components/Landing.astro) contém posição e tamanho das caixas, em pixels da imagem original. A imagem e as quatro marcações são um conjunto. Ao trocar a imagem, calcule as marcações novamente na VPS. Nenhum modelo é enviado ao visitante.
+Os arquivos de versões anteriores continuam disponíveis nas URLs originais. As fotografias de [White Malaki](https://unsplash.com/photos/a-black-and-white-photo-of-a-man-talking-on-a-cell-phone-TqwlcphpczM) e [Daniel Miksha](https://unsplash.com/photos/aerial-view-of-stacked-shipping-containers-at-a-port-37mW7MvAOvU) são servidas localmente sob a [licença Unsplash](https://unsplash.com/license). A avenida, o estúdio e o pátio são ilustrações fotográficas geradas por IA. O encerramento anterior usava a fotografia [São Paulo à noite, ISS006-E-44689](https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/) da NASA.
 
 ## Arquivos principais
 
 | Conteúdo | Arquivos |
 | --- | --- |
 | Textos e metadados | [site.ts](src/content/site.ts), [narrative.ts](src/content/narrative.ts), [Layout.astro](src/layouts/Layout.astro) |
-| Abertura | [Hero.astro](src/components/Hero.astro), [Lettering.astro](src/components/Lettering.astro), [Avenue.astro](src/components/Avenue.astro) |
-| Gravuras | [Engraving.astro](src/components/Engraving.astro), [engraving.ts](src/lib/engraving.ts), [Signal.astro](src/components/Signal.astro) |
-| Narrativa e imagens | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
-| Voz, previsão, método e FAQ | [Operations.astro](src/components/Operations.astro), [Approach.astro](src/components/Approach.astro), [narrative.css](src/styles/narrative.css) |
+| Abertura e encerramento | [Hero.astro](src/components/Hero.astro), [Atmosphere.astro](src/components/Atmosphere.astro) |
+| Painel e etapas | [Console.astro](src/components/Console.astro), [Workflow.astro](src/components/Workflow.astro) |
+| Soluções ilustradas | [Capabilities.astro](src/components/Capabilities.astro) |
+| Página, aplicação de voz e FAQ | [Landing.astro](src/components/Landing.astro), [global.css](src/styles/global.css) |
 | Publicação | [Cabeçalhos](public/_headers), [roteamento](public/_routes.json), [validações](scripts/check-dist.mjs) |
 
 ## Validação na nuvem

@@ -33,34 +33,11 @@ async function inspect() {
     return x > Math.max(2, .1 * em) && y > .35 * em;
   }
 
-  // The big headline is vector artwork. Its hidden accessible name has no
-  // text rectangles to measure, so check the glyphs and the visible SVG.
-  for (const title of document.querySelectorAll<SVGSVGElement>('h1 svg.lettering')) {
-    const view = title.viewBox.baseVal;
-    const ink = title.getBBox();
-    const rect = title.getBoundingClientRect();
-    if (!rect.width || !rect.height || !ink.width) issues.add('empty headline');
-    if (ink.x < view.x - .1 || ink.y < view.y - .1
-      || ink.x + ink.width > view.x + view.width + .1
-      || ink.y + ink.height > view.y + view.height + .1) issues.add('glyphs outside headline viewBox');
-    if (rect.left < -2 || rect.right > viewport + 2) issues.add('headline outside viewport');
-    const hero = title.closest('#inicio')!.getBoundingClientRect();
-    if (rect.top < hero.top - 2 || rect.bottom > hero.bottom + 2) issues.add('clipped headline');
-    lines.push({ rect, label: 'headline artwork' });
-  }
-
+  // Both headline lines are ordinary text. The atmospheric image and ASCII
+  // canvas are intentionally behind them, so only links obstruct headings.
   const root = document.body;
-  // Ignore full-bleed background photography. Portraits, illustrations and
-  // navigation links occupy their own space alongside the text.
-  const obstacleSelector = 'a[href], picture.studio-shot, canvas.engraving, #voz img, #demanda img';
-  const obstacles = [...root.querySelectorAll<HTMLElement>(obstacleSelector)]
-    .filter(el => {
-      if (el.closest(excluded) || !el.clientWidth || getComputedStyle(el).visibility !== 'visible') return false;
-      if (el.localName !== 'img') return true;
-      const frame = el.closest('picture') ?? el;
-      const css = getComputedStyle(frame);
-      return css.position !== 'absolute' && css.zIndex !== '-1';
-    })
+  const obstacles = [...root.querySelectorAll<HTMLElement>(control)]
+    .filter(el => !el.closest(excluded) && el.clientWidth && getComputedStyle(el).visibility === 'visible')
     .map(el => ({ el, rect: el.getBoundingClientRect() }));
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
@@ -157,21 +134,20 @@ if (process.env.TYPOGRAPHY === '1') {
               const name = [lang, profile.name, route, width].join('-');
               const common = ['header .brand', 'header a[lang="pt-BR"]', 'header a[lang="en"]', 'main h1'];
               const sections = route === 'home'
-                ? ['#inicio .lettering', '#inicio .avenue img', '#inicio .lead', '#aplicacoes h2',
-                  '#logistica h2', '#logistica img', '#voz h2', '#voz img', '#demanda h2', '#demanda img',
-                  '#estudio picture.studio-shot img', '#estudio h2', '#metodo', '#perguntas',
-                  '.closing .credit', 'footer .footer-company']
-                : ['.not-found .lead', '.not-found a'];
+                ? ['#inicio .atmosphere img', '#inicio p.lead', '#inicio a.button[href="#sistema"]',
+                  '#sistema .console-frame', '#processo .workflow', '#solucoes .capabilities',
+                  '#aplicacoes h2', '#perguntas dl', '#encerramento h2', '#encerramento a.button',
+                  'footer .footer-company']
+                : ['.not-found .lead', '.not-found a.button'];
               for (const selector of [...common, ...sections]) {
                 await expect(page.locator(selector), name + ' ' + selector).toBeVisible();
               }
               if (route === 'home') {
-                await expect(page.locator('#aplicacoes figure:visible')).toHaveCount(3);
-                await expect(page.locator('#aplicacoes h3:visible')).toHaveCount(3);
-                await expect(page.locator('#metodo ol > li:visible')).toHaveCount(3);
-                const questions = await page.locator('#perguntas dt').count();
-                expect(questions).toBeGreaterThanOrEqual(6);
-                await expect(page.locator('#perguntas dt:visible + dd:visible')).toHaveCount(questions);
+                await expect(page.locator('#inicio h1 > span:visible')).toHaveCount(2);
+                await expect(page.locator('#integracoes li:visible')).toHaveCount(8);
+                await expect(page.locator('#processo .workflow article:visible')).toHaveCount(3);
+                await expect(page.locator('#solucoes .capabilities article:visible')).toHaveCount(6);
+                await expect(page.locator('#perguntas dl dt:visible + dd:visible')).toHaveCount(7);
               }
               for (const issue of await page.evaluate(inspect)) failures.add(name + ' ' + issue);
               if (process.env.TYPOGRAPHY_SHOTS === '1') {

@@ -1,0 +1,309 @@
+---
+import type { Locale } from '../content/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = {
+  'pt-BR': {
+    steps: [
+      ['O número da casa não bate.', 'Quando o pedido chega, a IA compara o endereço da loja com o cadastro do cliente. Uma diferença basta para pausar a impressão da etiqueta.'],
+      ['Uma pergunta resolve a dúvida.', 'O assistente mostra à equipe o que mudou e prepara a mensagem para o cliente. A etiqueta aguarda a resposta.'],
+      ['A caixa sai com a etiqueta certa.', 'Assim que o cliente confirma o endereço, o sistema atualiza o pedido e avisa a expedição. A equipe pode despachar a caixa.'],
+    ],
+    events: 'Eventos do pedido',
+    feed: [
+      ['Loja', 'Entrega no nº 82', 'Recebido'],
+      ['CRM', 'Cadastro com nº 28', 'Localizado'],
+      ['AliaCode', 'Número da casa', 'Divergência'],
+      ['Expedição', 'Impressão da etiqueta', 'Pausada'],
+      ['Suporte', 'Confirmação do cliente', 'Pendente'],
+    ],
+    summary: 'Resumo da IA',
+    detail: 'Rua, cidade, estado e CEP coincidem. O pedido indica o nº 82 e o cadastro, o nº 28. A entrega é no 82 ou no 28?',
+    sources: ['Pedido #4821', 'Loja · nº 82', 'Cadastro · nº 28'],
+    agreement: 'Campos iguais',
+    match: '4 de 5',
+    dispatch: 'Liberação do pedido',
+    actions: [
+      'Cliente confirmou o nº 28',
+      'Endereço atualizado na loja',
+      'Etiqueta emitida com o nº 28',
+      'Expedição notificada',
+    ],
+    ready: 'Pronto para coleta',
+    elapsed: '2 min desde o pedido',
+  },
+  en: {
+    steps: [
+      ['The house numbers differ.', 'When an order arrives, AI compares the shipping address with the customer record. A mismatch puts label printing on hold.'],
+      ['One question clears it up.', 'The assistant shows the team what changed and drafts a message for the customer. Printing stays on hold until they reply.'],
+      ['The right label goes on the box.', 'Once the customer confirms the address, the system updates the order and notifies the warehouse. The team can ship the package.'],
+    ],
+    events: 'Order events',
+    feed: [
+      ['Store', 'Deliver to no. 82', 'Received'],
+      ['CRM', 'Address on file, no. 28', 'Found'],
+      ['AliaCode', 'House number', 'Mismatch'],
+      ['Shipping', 'Label printing', 'On hold'],
+      ['Support', 'Customer confirmation', 'Pending'],
+    ],
+    summary: 'AI summary',
+    detail: 'The street, city, state and postal code match. The order says 82 and the customer record says 28. Should we deliver to 82 or 28?',
+    sources: ['Order #4821', 'Store · 82', 'Customer record · 28'],
+    agreement: 'Matching fields',
+    match: '4 of 5',
+    dispatch: 'Order release',
+    actions: [
+      'Customer confirmed no. 28',
+      'Address updated in the store',
+      'Label issued with no. 28',
+      'Warehouse notified',
+    ],
+    ready: 'Ready for pickup',
+    elapsed: '2 min since order',
+  },
+}[locale];
+const symbols = [
+  'M21.5 12a9.5 9.5 0 1 1-2.78-6.72L12 12M17.9 13a6 6 0 1 1-7-6.9',
+  'M18.5 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16.2 16.2l5.3 5.3',
+  'M13.6 2.4 4.9 13c-.5.7-.3 1.3.6 1.3h5.2l-.6 7.2c-.1.7.5.9 1 .3l8.3-11.1c.5-.7.3-1.2-.6-1.2h-5l.8-6.8c.1-.7-.5-.9-1-.3Z',
+];
+const sourceIcons = [
+  'M4 3.5h16v17H4zM8 8h8M8 12h8M8 16h4',
+  'M4 11v10h16V11M2 8l2-5h16l2 5a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 8ZM9 21v-6h6v6',
+  'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',
+];
+const times = ['09:41:02', '09:41:03', '09:41:04', '09:41:05', '09:41:06'];
+const confirmed = ['09:42:57', '09:42:59', '09:43:01', '09:43:02'];
+---
+<div class="workflow">
+  {copy.steps.map(([title, body], i) => (
+    <article class="stage">
+      <div class="explanation">
+        <div class="step-mark" aria-hidden="true">
+          <span class="tile">
+            <svg viewBox="0 0 24 24" width="25" height="25"><path d={symbols[i]}/></svg>
+          </span>
+          <span>0{i + 1}</span>
+        </div>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </div>
+      <div class="screen">
+        {i === 0 && (
+          <div class="stream">
+            <div class="bar">
+              <strong><i class="dot" aria-hidden="true"></i>{copy.events}</strong>
+              <span>#4821</span>
+            </div>
+            <ol class="rows" role="list">
+              {copy.feed.map(([source, message, state], row) => (
+                <li class:list={['event', { flagged:row === 2 }]}>
+                  <time datetime={times[row]}>{times[row]}</time>
+                  <span class="source">{source}</span>
+                  <span class="message">{message}</span>
+                  <span class="state">{state}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {i === 1 && (
+          <div class="summary">
+            <div class="bar">
+              <strong>
+                <span class="badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="15" height="15"><path d={symbols[2]}/></svg>
+                </span>
+                {copy.summary}
+              </strong>
+              <time datetime="09:41:07">09:41:07</time>
+            </div>
+            <p>{copy.detail}</p>
+            <ul class="sources" role="list">
+              {copy.sources.map((source, n) => (
+                <li>
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d={sourceIcons[n]}/></svg>
+                  {source}
+                </li>
+              ))}
+            </ul>
+            <div class="agreement">
+              <span>{copy.agreement}</span>
+              <span class="meter" aria-hidden="true"></span>
+              <strong>{copy.match}</strong>
+            </div>
+          </div>
+        )}
+        {i === 2 && (
+          <div class="release">
+            <div class="bar"><strong>{copy.dispatch}</strong><span>#4821</span></div>
+            <ol class="rows" role="list">
+              {copy.actions.map((action, n) => (
+                <li class="action">
+                  <span class="checked" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" width="14" height="14"><path d="m3 8 3.3 3.3L13 4.7"/></svg>
+                  </span>
+                  <span>{action}</span>
+                  <time datetime={confirmed[n]}>{confirmed[n]}</time>
+                </li>
+              ))}
+            </ol>
+            <div class="bar result"><span>{copy.ready}</span><span>{copy.elapsed}</span></div>
+          </div>
+        )}
+      </div>
+    </article>
+  ))}
+</div>
+
+<style>
+  .workflow {
+    --signal: #80d6a2;
+    --frame: #202020;
+    display: grid;
+    gap: 16px;
+    container-type: inline-size;
+    font-family: var(--sans);
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 38.4fr) minmax(0, 61.6fr);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #0a0a0a;
+    overflow: hidden;
+    color: var(--white);
+  }
+  svg { display: block; flex: none; stroke: currentColor; fill: none; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+  .explanation { padding: clamp(28px, 3.95cqw, 48px); }
+  .step-mark { display: flex; align-items: center; justify-content: space-between; color: #838383; font: 400 23px/1 var(--display); }
+  .tile {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #303030;
+    border-radius: 15px;
+    color: var(--white);
+    background: #161616;
+  }
+  .tile svg { stroke-width: 1.35; }
+  .explanation h3 {
+    margin: clamp(25px, 3.25cqw, 40px) 0 0;
+    font: 400 clamp(30px, 3.4cqw, 41px)/1.07 var(--display);
+    letter-spacing: -.047em;
+    text-wrap: balance;
+  }
+  .explanation p {
+    color: var(--muted);
+    margin: 16px 0 0;
+    font: 400 clamp(16px, 1.58cqw, 19px)/1.52 var(--sans);
+    letter-spacing: -.022em;
+    text-wrap: pretty;
+  }
+  .screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    border-left: 1px solid var(--frame);
+    padding: clamp(22px, 3.25cqw, 40px);
+    font: 400 clamp(12px, 1.18cqw, 14px)/1.35 var(--sans);
+    background: radial-gradient(ellipse 45% 48% at 55% 52%, #b9b4aa0e, transparent), #080808;
+    letter-spacing: -.012em;
+  }
+  .stage:last-child .screen { background: radial-gradient(ellipse 45% 75% at 39% 71%, #407c571c, transparent), #080808; }
+  .bar, .bar strong, .agreement, .sources, .sources li { display: flex; align-items: center; gap: 10px; }
+  .bar { justify-content: space-between; color: #9b9b9b; }
+  .bar strong { color: var(--white); font-size: clamp(15px, 1.5cqw, 18px); letter-spacing: -.024em; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
+  .rows, .sources { list-style: none; padding: 0; margin: 17px 0 0; }
+  .rows { display: grid; gap: 8px; }
+  time { font-variant-numeric: tabular-nums; color: #969696; }
+  .event, .action {
+    display: grid;
+    align-items: center;
+    gap: clamp(8px, 1.1cqw, 14px);
+    border: 1px solid var(--frame);
+    border-radius: 9px;
+  }
+  .event {
+    padding: 5px clamp(9px, 1.3cqw, 16px);
+    min-height: 38px;
+    grid-template-columns: 4.6em 6em 1fr auto;
+    color: #a7a7a7;
+  }
+  .source { color: #c8c8c8; }
+  .state { justify-self: end; font-size: .93em; }
+  .flagged { background: #efeadf12; border-color: #62605c; color: var(--white); }
+  .flagged .source, .flagged time { color: #ddd; }
+  .flagged .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ff8986;
+    background: #ed63631a;
+    padding: 3px 10px;
+    border-radius: 30px;
+  }
+  .flagged .state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .summary {
+    padding: clamp(20px, 2.25cqw, 28px);
+    border: 1px solid #292929;
+    border-radius: 13px;
+    background: radial-gradient(ellipse at 42% 76%, #f5e3c00a, transparent 65%), #111111a6;
+  }
+  .badge, .checked { display: grid; place-items: center; width: 26px; height: 26px; }
+  .badge { background: var(--white); color: #111; border-radius: 7px; }
+  .badge svg { stroke-width: 2; }
+  .summary p {
+    color: #dededc;
+    margin: 18px 0 0;
+    font: 400 clamp(16px, 1.56cqw, 19px)/1.5 var(--sans);
+    letter-spacing: -.018em;
+    text-wrap: pretty;
+  }
+  .sources { flex-wrap: wrap; gap: 7px; }
+  .sources li { gap: 6px; border: 1px solid #323232; padding: 7px 9px; border-radius: 8px; color: #cdcdcd; font-size: .96em; background: #ffffff07; }
+  .agreement { color: var(--muted); margin-top: 22px; }
+  .agreement strong { font-weight: 550; color: var(--white); }
+  .meter { flex: 1; height: 7px; border-radius: 4px; background: #303030; }
+  .meter::before { content: ''; display: block; width: 80%; height: 100%; border-radius: inherit; background: var(--white); }
+  .action {
+    grid-template-columns: auto 1fr auto;
+    padding: 11px clamp(10px, 1.3cqw, 16px);
+    border-color: #272727;
+    background: #111111d4;
+    font-size: 1.06em;
+  }
+  .checked { border-radius: 50%; background: #66d88b1c; color: var(--signal); }
+  .checked svg { stroke-width: 2; }
+  .action time { font-size: .92em; }
+  .result { margin-top: 18px; }
+  .result span:first-child { color: var(--signal); font-weight: 500; }
+  @container (max-width: 810px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+    .explanation, .screen { padding: clamp(20px, 5cqw, 32px); }
+    .explanation h3 { font-size: clamp(30px, 6.8cqw, 36px); margin-top: 22px; }
+    .explanation p { margin-top: 12px; max-width: 55ch; }
+    .tile { width: 44px; height: 44px; border-radius: 12px; }
+    .screen { border: 0; border-top: 1px solid var(--frame); font-size: 13px; }
+    .event { padding-block: 7px; }
+  }
+  @container (max-width: 510px) {
+    .screen { padding: 21px clamp(12px, 4cqw, 20px); }
+    .event { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 10px 12px; }
+    .event time { grid-area: 1/2; justify-self: end; font-size: 12px; }
+    .source { grid-area: 1/1; font-weight: 550; }
+    .message { grid-area: 2/1; }
+    .flagged .state { padding: 3px 7px; }
+    .summary { padding: clamp(13px, 4cqw, 20px); }
+    .bar { font-size: 12px; }
+    .bar strong { gap: 7px; }
+    .sources li { padding: 6px 8px; }
+    .agreement { gap: 8px; font-size: 12px; }
+    .action { font-size: 13px; padding: 10px 8px; }
+    .checked { width: 22px; height: 22px; }
+    .result { flex-wrap: wrap; gap: 6px 10px; }
+  }
+</style>

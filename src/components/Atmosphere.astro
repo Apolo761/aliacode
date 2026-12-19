@@ -1,0 +1,104 @@
+---
+interface Props { priority?: boolean }
+const { priority = false } = Astro.props;
+---
+<div class="atmosphere" aria-hidden="true">
+  <picture>
+    <source type="image/avif" srcset="/frames/presence-1.avif" />
+    <img src="/frames/presence-1.webp" width="1536" height="1024" alt=""
+      fetchpriority={priority ? 'high' : 'low'} loading={priority ? 'eager' : 'lazy'} decoding="async"/>
+  </picture>
+  <canvas aria-hidden="true"></canvas>
+</div>
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const pointer = matchMedia('(hover: hover) and (pointer: fine)');
+  const glyphs = '·-+=xX0S8%#@';
+  type Particle = { x:number; y:number; light:number; seed:number };
+
+  function setup(layer: HTMLElement) {
+    const photo = layer.querySelector('img')!;
+    const canvas = layer.querySelector('canvas')!;
+    const ink = canvas.getContext('2d');
+    const sample = document.createElement('canvas').getContext('2d', { willReadFrequently:true });
+    if (!ink || !sample) return;
+
+    let particles: Particle[] = [];
+    let width = 0, height = 0, frame = 0, start = 0, lastMove = -Infinity;
+    let active = false, x = 0, y = 0;
+
+    // Read just one luminance sample per glyph when the photograph changes size.
+    function prepare() {
+      if (!active || !photo.naturalWidth || !ink || !sample) return;
+      const w = layer.clientWidth, h = layer.clientHeight;
+      if (!w || (w === width && h === height)) return;
+      width = w;
+      height = h;
+      const ratio = Math.min(devicePixelRatio, 2);
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      ink.scale(ratio, ratio);
+      const size = Math.max(11, Math.min(15, w / 78));
+      ink.font = size + 'px ui-monospace, monospace';
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      ink.fillStyle = '#fff';
+      const cols = sample.canvas.width = Math.ceil(w / (size * .66));
+      const rows = sample.canvas.height = Math.ceil(h / (size * 1.08));
+      sample.drawImage(photo, 0, 0, cols, rows);
+      const { data } = sample.getImageData(0, 0, cols, rows);
+      particles = [];
+      for (let i = 0; i < cols * rows; i++) {
+        const hash = Math.sin(i * 413.71) * 4521.77;
+        const seed = hash - Math.floor(hash);
+        const light = data[i * 4] / 115;
+        if (light < .085 + seed * .22 && seed > .008) continue;
+        particles.push({x:(i % cols + .5) * w / cols, y:(Math.floor(i / cols) + .5) * h / rows, light, seed});
+      }
+      if (!start) start = performance.now();
+      requestPaint();
+    }
+
+    function requestPaint() {
+      if (!frame && active && width) frame = requestAnimationFrame(paint);
+    }
+
+    function paint(now: number) {
+      frame = 0;
+      if (!active || !ink) return;
+      const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 1850);
+      const pulse = reduced.matches ? 0 : Math.max(0, 1 - (now - lastMove) / 680);
+      ink.clearRect(0, 0, width, height);
+      for (const p of particles) {
+        const sweep = Math.max(0, 1 - Math.abs(p.x / width - (progress * 1.4 - .2)) * 6);
+        const near = pulse * Math.max(0, 1 - Math.hypot(p.x - x, p.y - y) / 160);
+        const glow = sweep + near;
+        ink.globalAlpha = Math.min(.91, (p.light < .08 ? .28 : .08 + Math.min(p.light, 1) * .7) + .4 * glow);
+        const code = p.light < .08 ? 1 + Math.round(p.seed * 500)
+          : Math.floor(p.light * 10 + p.seed * 3 + glow * 7);
+        ink.fillText(glyphs[code % glyphs.length], p.x - near * 11, p.y + (p.seed - .5) * glow * 12);
+      }
+      if (progress < 1 || pulse > 0) requestPaint();
+    }
+
+    photo.addEventListener('load', prepare);
+    reduced.addEventListener('change', requestPaint);
+    new ResizeObserver(prepare).observe(layer);
+    new IntersectionObserver(([entry]) => {
+      active = entry.isIntersecting;
+      if (active) { prepare(); requestPaint(); }
+    }).observe(layer);
+    layer.parentElement!.addEventListener('pointermove', event => {
+      if (!active || reduced.matches || !pointer.matches || event.pointerType !== 'mouse') return;
+      const rect = layer.getBoundingClientRect();
+      x = event.clientX - rect.left;
+      y = event.clientY - rect.top;
+      lastMove = performance.now();
+      requestPaint();
+    }, { passive:true });
+  }
+
+  if ('IntersectionObserver' in window && 'ResizeObserver' in window) {
+    document.querySelectorAll<HTMLElement>('.atmosphere').forEach(setup);
+  }
+</script>

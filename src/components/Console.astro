@@ -1,0 +1,241 @@
+---
+import type { Locale } from '../content/site';
+import Logo from './Logo.astro';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = (pt: string, en: string) => locale === 'pt-BR' ? pt : en;
+const overview = t('Visão geral', 'Overview');
+const dispatch = t('Expedição', 'Dispatch');
+const sample = t('Dados ilustrativos', 'Sample data');
+const order = t('Pedido', 'Order');
+
+const sidebar = [
+  [overview, 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  [t('Pedidos', 'Orders'), 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5'],
+  [t('Revisão', 'Review'), 'M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3zM12 9v4m0 4v.1'],
+  [t('Mensagens', 'Messages'), 'M3 20V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7zM8 9h8m-8 4h5'],
+  [t('Estoque', 'Inventory'), 'M3 3h18v5H3zM5 8v13h14V8m-9 5h4'],
+  [dispatch, 'M4 17H2V5h12v12H8m6-9h4l4 5v4h-1m-7 0h3M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m13 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0'],
+  [t('Relatórios', 'Reports'), 'M4 4v16h17M9 15v-4m5 4V5m5 10V8'],
+];
+const metrics = [
+  [t('Verificados', 'Checked'), t('1.248', '1,248'), t('96% do lote', '96% of batch'), 'mint'],
+  [t('Em revisão', 'In review'), '32', t('8 prioritários', '8 high priority'), 'rose'],
+  [t('Tempo médio', 'Avg. time'), '18 s', t('por pedido', 'per order'), ''],
+  [t('Liberados', 'Cleared'), t('97,4%', '97.4%'), t('1.216 de 1.248', '1,216 of 1,248'), ''],
+];
+const actions = [
+  ['rose', t('Endereço', 'Address'), t('Número corrigido', 'House number corrected'), '#4821 · WhatsApp', '09:43', 'mint', t('Liberado', 'Cleared')],
+  ['gold', t('Estoque', 'Stock'), t('Saldo divergente', 'Stock mismatch'), '#4820 · ERP', '09:42', 'gold', t('Em revisão', 'In review')],
+  ['gold', t('Entrega', 'Delivery'), t('Novo horário confirmado', 'New time confirmed'), '#4819 · CRM', '09:40', 'mint', t('Agendado', 'Scheduled')],
+  ['blue', t('Fiscal', 'Invoice'), t('Nota fiscal emitida', 'Invoice issued'), '#4818 · ERP', '09:39', 'mint', t('Concluído', 'Complete')],
+  ['gray', t('Troca', 'Exchange'), t('Coleta solicitada', 'Pickup requested'), '#4817 · WhatsApp', '09:36', 'gray', t('Recebido', 'Received')],
+];
+const trace = [
+  ['09:41:02', t('Número divergente', 'Address mismatch'), t('82 no pedido, 28 no cadastro', '82 on order, 28 on file')],
+  ['09:41:03', t('Emissão da etiqueta pausada', 'Label printing paused'), t('Aguardando confirmação', 'Awaiting confirmation')],
+  ['09:43:01', t('Cliente confirma o nº 28', 'Customer confirms no. 28'), 'WhatsApp'],
+  ['09:43:02', t('Etiqueta corrigida', 'Label corrected'), t('Envio liberado', 'Ready to ship')],
+];
+---
+<figure class="ops" aria-label={t('Exemplo de uma central de pedidos', 'Example order management system')}>
+  <figcaption class="ops-bar">
+    <div class="ops-brand">
+      <Logo />
+      <span>{t('Operações', 'Operations')}</span>
+    </div>
+    <div class="ops-batch">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={sidebar[1][1]}/></svg>
+      {dispatch}<span>/</span>{t('Lote 04', 'Batch 04')}
+    </div>
+    <div class="ops-user">
+      <span class="ops-pill">{sample}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c2-3 2-5 2-9a6 6 0 1 1 12 0c0 4 0 6 2 9q-8-2-16 0ZM10 21q2 2 4 0"/></svg>
+      <span class="ops-avatar" aria-hidden="true">AC</span>
+    </div>
+  </figcaption>
+
+  <div class="ops-layout">
+    <div class="ops-side" aria-hidden="true">
+      <ul>
+        {sidebar.map(([label, path], i) => (
+          <li>
+            <svg viewBox="0 0 24 24"><path d={path}/></svg>
+            {label}
+            {i === 2 && <span class="rose">32</span>}
+          </li>
+        ))}
+      </ul>
+      <div class="ops-progress">
+        {t('Progresso do lote', 'Batch progress')}
+        <strong>96%</strong>
+        {t('1.248 de 1.300 pedidos', '1,248 of 1,300 orders')}
+        <div></div>
+      </div>
+    </div>
+
+    <div class="ops-main">
+      <div class="ops-heading">
+        <strong>{overview}</strong>
+        <div><span>{t('Turno da manhã', 'Morning shift')}</span><time>09:43</time></div>
+      </div>
+      <dl class="ops-metrics">
+        {metrics.map(([label, value, detail, tone]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd><strong>{value}</strong><span class={tone}>{detail}</span></dd>
+          </div>
+        ))}
+      </dl>
+      <div class="ops-activity">
+        <div class="ops-feed">
+          <table>
+            <caption>{t('Ações da IA', 'AI activity')}</caption>
+            <tbody>
+              {actions.map(([tone, category, action, source, stamp, color, state]) => (
+                <tr>
+                  <td><span class:list={['ops-pill', tone]}>{category}</span></td>
+                  <th scope="row">{action}<small>{source}</small></th>
+                  <td><time>{stamp}</time></td>
+                  <td><span class="ops-state"><i class={color}></i>{state}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="ops-replay">
+          <div class="ops-title">{order} #4821<span class="ops-pill mint">{actions[0][6]}</span></div>
+          <ol>
+            {trace.map(([stamp, title, detail]) => (
+              <li>{title}<small><time>{stamp}</time> · {detail}</small></li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .ops {
+    container-type:inline-size;
+    width:100%;
+    min-width:0;
+    margin:0;
+    background:#0a0a0a;
+    border:1px solid var(--line);
+    border-radius:16px;
+    color:var(--white);
+    font:400 15px/1.4 var(--sans);
+    letter-spacing:-.016em;
+    font-variant-numeric:tabular-nums;
+    text-align:left;
+    --dim:#9b9b9b;
+    --hair:1px solid #202020;
+  }
+  .ops :is(ul,ol,dl,dd) { padding:0; margin:0; list-style:none; }
+  .ops :is(ul,ol,dl,dd,dt,li,figcaption,th,td,small,strong,time) { font:inherit; color:inherit; }
+  .ops-batch svg,.ops-user svg,.ops-side svg { width:1.23em; height:1.23em; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+  .ops .mint { color:#88dbab; --tint:#12231a; }
+  .ops .rose { color:#ee8885; --tint:#2b1717; }
+  .ops .gold { color:#e2bc78; --tint:#2a2213; }
+  .ops .blue { color:#91b6ed; --tint:#161f2c; }
+  .ops .gray { color:#b5b5bc; --tint:#202022; }
+  .ops-bar,.ops-brand,.ops-user,.ops-heading,.ops-heading div,.ops-title,.ops-side li,.ops-batch { display:flex; align-items:center; }
+  .ops .ops-bar {
+    min-height:clamp(56px,5.85cqw,72px);
+    padding:10px 1.9cqw;
+    justify-content:space-between;
+    border-bottom:var(--hair);
+    font-size:clamp(13px,1.34cqw,16px);
+    gap:10px;
+  }
+  .ops-brand :global(.wordmark) { display:block; width:clamp(91px,9.75cqw,118px); height:auto; }
+  .ops-brand span,.ops-user,.ops-batch { color:var(--dim); }
+  .ops-brand span::before { content:'/'; margin:0 .95em; color:#686868; }
+  .ops-batch { gap:.8em; width:33%; padding:.55em 1em; background:#141414; border:1px solid #272727; border-radius:9px; }
+  .ops-batch span { color:#777; }
+  .ops-user { gap:1.1em; }
+  .ops-avatar { color:#111; background:var(--white); border-radius:50%; display:grid; place-items:center; font-weight:600; font-size:.88em; width:2.4em; aspect-ratio:1; }
+  .ops-pill,.ops-state { display:inline-flex; align-items:center; gap:.46em; white-space:nowrap; }
+  .ops-pill { padding:.26em .7em; background:var(--tint,#191919); border-radius:30px; font-size:clamp(12px,1.12cqw,14px); font-weight:500; }
+  .ops-pill::before,.ops-state i { content:''; border-radius:50%; width:.56em; aspect-ratio:1; background:currentColor; }
+
+  .ops-layout { display:grid; grid-template-columns:19% minmax(0,1fr); font-size:clamp(13px,1.31cqw,16px); }
+  .ops-side { display:flex; flex-direction:column; justify-content:space-between; gap:1.5em; padding:1.75cqw .95cqw; border-right:var(--hair); color:var(--dim); }
+  .ops-side li { gap:.75em; padding:.65em .76em; border-radius:8px; margin-bottom:.32em; }
+  .ops-side li:first-child { background:#181818; color:var(--white); font-weight:550; }
+  .ops-side li span { margin-left:auto; border-radius:1em; font-size:.8em; padding:.06em .48em; background:var(--tint); }
+  .ops-progress { background:#111; border:var(--hair); border-radius:10px; padding:1.3em 1.12em; font-size:clamp(12px,1.13cqw,14px); }
+  .ops-progress strong,.ops-metrics strong { display:block; font:400 clamp(29px,3.45cqw,42px)/1.06 var(--display); letter-spacing:-.04em; margin:.2em 0; color:var(--white); }
+  .ops-progress div { height:4px; background:linear-gradient(90deg,#88dbab 96%,#303030 96%); border-radius:4px; margin-top:1.12em; }
+
+  .ops-main { padding:2cqw; --gap:clamp(9px,1.2cqw,16px); }
+  .ops-heading,.ops-title { justify-content:space-between; gap:8px; }
+  .ops-heading { margin-bottom:1.65cqw; }
+  .ops-heading strong { font-size:clamp(20px,2.14cqw,26px); font-weight:600; letter-spacing:-.04em; }
+  .ops-heading div { color:var(--dim); gap:1em; font-size:.91em; }
+  .ops-heading time { color:#ddd; padding:.22em .72em; border-radius:6px; background:#1c1c1c; }
+  .ops .ops-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap); margin-bottom:var(--gap); }
+  .ops-metrics div,.ops-feed,.ops-replay { border:var(--hair); border-radius:12px; background:#0e0e0e; }
+  .ops-metrics div { padding:1.5cqw 1.55cqw; color:var(--dim); }
+  .ops-metrics span { font-size:clamp(12px,1.13cqw,14px); }
+
+  .ops-activity { display:grid; grid-template-columns:minmax(0,1.98fr) minmax(0,1fr); gap:var(--gap); }
+  .ops-feed { background:radial-gradient(ellipse at 43% 105%,#191919 0%,transparent 66%),#0e0e0e; }
+  .ops-feed table { width:100%; border-collapse:collapse; }
+  .ops-title,.ops-feed caption { padding:1.55cqw; font-size:clamp(15px,1.45cqw,18px); font-weight:600; letter-spacing:-.025em; text-align:left; }
+  .ops-feed caption::after { content:''; display:inline-block; width:.53em; aspect-ratio:1; margin:0 0 .09em .54em; border-radius:50%; background:#88dbab; }
+  .ops-feed tr { border-top:var(--hair); }
+  .ops-feed :is(td,th) { padding:1.12cqw .52cqw; }
+  .ops-feed th { font-weight:500; line-height:1.28; text-align:left; }
+  .ops-feed td:first-child { padding-left:1.55cqw; }
+  .ops-feed td:last-child { padding-right:1.55cqw; text-align:right; }
+  .ops-feed time,.ops small,.ops-state { font-size:clamp(12px,1.12cqw,14px); }
+  .ops-feed time,.ops small { color:var(--dim); }
+  .ops small { display:block; margin-top:.22em; font-weight:400; }
+  .ops-replay { background:radial-gradient(ellipse at 50% 12%,#1d1c19,transparent 63%); }
+  .ops-title .ops-pill { font-size:clamp(11px,1.03cqw,13px); }
+  .ops-replay ol { padding:.8cqw 1.25cqw 1.55cqw 2.15cqw; }
+  .ops-replay li { position:relative; padding:0 0 2.15cqw 1.6cqw; border-left:1px solid #393939; font-size:clamp(13px,1.22cqw,15px); font-weight:500; }
+  .ops-replay li::before { content:''; position:absolute; border-radius:50%; top:.36em; left:-.4em; width:.75em; aspect-ratio:1; background:#171717; border:1px solid #707070; }
+  .ops-replay li:last-child { border-color:transparent; padding-bottom:0; }
+  .ops-replay li:last-child::before { background:var(--white); border-color:var(--white); box-shadow:0 0 14px #ffffff38; }
+
+  @container (max-width:1000px) {
+    .ops-layout { grid-template-columns:minmax(0,1fr); }
+    .ops-side { display:none; }
+    .ops-main { padding:2.3cqw; }
+    .ops-feed :is(td,th) { padding-block:1.65cqw; }
+    .ops-metrics div { padding:2cqw; }
+    .ops-replay li { padding-left:2cqw; }
+  }
+  @container (max-width:800px) {
+    .ops .ops-bar { padding:10px 16px; }
+    .ops-batch { display:none; }
+    .ops-activity { grid-template-columns:minmax(0,1fr); }
+    .ops-title,.ops-feed caption { padding:16px; }
+    .ops-replay ol { padding:4px 16px 20px 22px; }
+    .ops-replay li { padding:0 0 20px 18px; font-size:14px; }
+    .ops-feed :is(td,th) { padding:13px 5px; }
+    .ops-feed td:first-child { padding-left:14px; }
+    .ops-feed td:last-child { padding-right:14px; }
+  }
+  @container (max-width:580px) {
+    .ops-main { padding:14px 12px; }
+    .ops-heading { margin-bottom:14px; }
+    .ops .ops-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ops-metrics div { padding:12px; }
+    .ops-brand span,.ops-feed td:first-child,.ops-user svg,.ops-avatar { display:none; }
+    .ops-feed th { padding-left:14px; }
+  }
+  @container (max-width:420px) {
+    .ops-heading span,.ops-feed td:nth-child(3) { display:none; }
+    .ops-metrics div { padding:10px 9px; }
+    .ops .ops-bar { padding-inline:12px; }
+    .ops-title,.ops-feed caption { padding:14px 12px; }
+    .ops-feed th { padding-left:12px; }
+    .ops-feed td:last-child { padding-right:12px; }
+  }
+</style>

@@ -1,0 +1,176 @@
+---
+import {content, type Locale} from '../content/site';
+
+interface Props {locale: Locale}
+const {locale} = Astro.props;
+const ids = ['voz', 'previsao', 'documentos', 'sistemas', 'visao', 'acessos'];
+const labels = locale === 'pt-BR' ? {
+  stock:'Estoque previsto', days:'dias', invoice:'NF-e', order:'Compra', total:'Total da nota',
+  difference:'Diferença', review:'Revisar',
+  tools:['ERP','CRM','Loja virtual','Estoque','NF-e','Frete','Pagamentos','APIs','WMS'],
+} : {
+  stock:'Stock forecast', days:'days', invoice:'Invoice', order:'Purchase order', total:'Invoice total',
+  difference:'Difference', review:'Review',
+  tools:['ERP','CRM','Online store','Inventory','Billing','Shipping','Payments','APIs','WMS'],
+};
+const amount = new Intl.NumberFormat(locale, {style:'currency', currency:'BRL'});
+const audio = [2,2,4,7,3,12,23,18,7,19,29,42,34,21,14,6,3,9,6,3,2,2,4,12,21,7,16,35,49,31,40,57,33,18,10,4,6,2,4,3,16,30,17,8,20,36,46,25,16,19,11,5,3,7,4,2,2];
+const wave = audio.map((v,i) => 'M'+(i*5.5+6)+' '+(62-v)+'v'+(2*v)).join('');
+const bars = [92,84,81,79,70,65,56,51,45,39,31,23];
+---
+<div class="capabilities">
+  {content[locale].capabilities.map(([title, description], i) => (
+    <article id={ids[i]}>
+      <div class="visual" aria-hidden="true">
+        {i === 0 && (
+          <svg viewBox="0 0 320 166" fill="none">
+            <defs>
+              <linearGradient id="voice-levels">
+                <stop stop-color="#3a3a3a"/>
+                <stop offset=".25" stop-color="#a3a3a3"/>
+                <stop offset=".55" stop-color="#fff"/>
+                <stop offset=".75" stop-color="#8a8a8a"/>
+                <stop offset="1" stop-color="#323232"/>
+              </linearGradient>
+            </defs>
+            <path d={wave} stroke="url(#voice-levels)" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M6 132H314" stroke="#666" stroke-width="5" stroke-dasharray="1 10"/>
+            {['00:00','00:04','00:08'].map((time,n) => (
+              <text x={6+154*n} y="158" text-anchor={n===0 ? 'start' : n===1 ? 'middle' : 'end'}>{time}</text>
+            ))}
+          </svg>
+        )}
+        {i === 1 && (
+          <div class="projection">
+            <div><span>12 {labels.days}</span>{labels.stock}</div>
+            <svg viewBox="0 0 320 96" fill="currentColor">
+              {bars.map((height,n) => (
+                <rect x={n*27} y={96-height} width="22" height={height} rx="3.5" opacity={n === 11 ? 1 : .115+n*.026}/>
+              ))}
+            </svg>
+          </div>
+        )}
+        {i === 2 && (
+          <div class="invoice">
+            <strong>
+              <svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4">
+                <path d="M4 2H12L16 6V18H4ZM11 2V7H16M7 10H13M7 13H11"/>
+              </svg>
+              {labels.invoice} #0182
+            </strong>
+            <span>{labels.order}<b>{amount.format(1280)}</b></span>
+            <span>{labels.total}<b>{amount.format(1240)}</b></span>
+            <span>{labels.difference}<b>{amount.format(40)}</b></span>
+          </div>
+        )}
+        {i === 3 && (
+          <div class="tools">
+            {labels.tools.map(tool => <span>{tool}</span>)}
+          </div>
+        )}
+        {i === 4 && (
+          <svg viewBox="0 0 320 166" fill="none">
+            <defs>
+              <linearGradient id="milled" x2=".92" y2=".7">
+                <stop stop-color="#393939"/>
+                <stop offset=".25" stop-color="#bebebe"/>
+                <stop offset=".52" stop-color="#686868"/>
+                <stop offset=".85" stop-color="#252525"/>
+                <stop offset="1" stop-color="#929292"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 75H320M52 12V138M160 12V138M268 12V138" stroke="#404040" stroke-dasharray="2 4"/>
+            {[52,160,268].map((x,n) => (
+              <g transform={'translate('+x+' 75)'}>
+                <g opacity={n === 1 ? 1 : .58}>
+                  <circle r="36" stroke="url(#milled)" stroke-width="4"/>
+                  <circle r="25" stroke="url(#milled)" stroke-width="16"/>
+                  <circle r="21" stroke="#141414" opacity=".55"/>
+                  <circle r="16" stroke="#979797" fill="#111"/>
+                  {[0,60,120,180,240,300].map(turn => (
+                    <circle transform={'rotate('+turn+')'} cy="-27" r="3.3" fill="#101010" stroke="#aaa" stroke-width=".5"/>
+                  ))}
+                </g>
+                <text x="0" y="81" text-anchor="middle">{n === 1 ? labels.review : 'OK'}</text>
+              </g>
+            ))}
+            <path d="m182 44-6 12 2 3-7 5" stroke="#080808" stroke-width="2"/>
+            <path d="M127 28H113V42M193 28H207V42M127 122H113V108M193 122H207V108" stroke="#ddd" stroke-width="1.6"/>
+            <rect x="166" y="40" width="21" height="28" rx="2" stroke="white"/>
+          </svg>
+        )}
+        {i === 5 && (
+          <svg viewBox="0 0 320 166" fill="none">
+            {[39,60,82].map((radius,n) => (
+              <circle cx="160" cy="83" r={radius} stroke="currentColor" stroke-opacity={.28-n*.1} fill="currentColor" fill-opacity={.035-n*.013}/>
+            ))}
+            <rect x="134" y="57" width="52" height="52" rx="14" fill="currentColor"/>
+            <g stroke="#101010" stroke-width="1.7">
+              <path d="M154 82V77a6 6 0 1 1 12 0v5M160 87v3" stroke-linecap="round"/>
+              <rect x="151" y="81" width="18" height="14" rx="3.5"/>
+              <circle cx="160" cy="87" r="1" fill="#101010"/>
+            </g>
+          </svg>
+        )}
+      </div>
+      <h3>{title}</h3>
+      <p>{description}</p>
+    </article>
+  ))}
+</div>
+
+<style>
+  .capabilities {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(26%, 302px)), 1fr));
+    gap: 1px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--line);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  article {
+    padding: clamp(22px, 2.7cqw, 34px);
+    background: #0a0a0a;
+    color: var(--white);
+  }
+  article:first-child, article:last-child {
+    background: radial-gradient(ellipse 65% 54% at 50% 36%, #1e1e1d, transparent), #0a0a0a;
+  }
+  .visual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: clamp(165px, 15.5cqw, 190px);
+    margin-bottom: clamp(26px, 3.35cqw, 42px);
+    font: 400 clamp(13px,1.24cqw,15px)/1.3 var(--sans);
+    letter-spacing: -.015em;
+  }
+  .visual > svg, .projection svg { display: block; width: 100%; height: auto; }
+  text { fill: #b3b3b3; font: 15px var(--sans); }
+  .projection div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; color: var(--muted); }
+  .projection span { font: 400 clamp(36px,4.3cqw,53px)/1 var(--display); color: var(--white); letter-spacing: -.055em; white-space: nowrap; }
+  .invoice {
+    border: 1px solid #292929;
+    border-radius: 11px;
+    padding: 15px;
+    background: linear-gradient(118deg, #171717, #0e0e0e 75%);
+    color: #b0b0b0;
+    font-size: clamp(12px, 1.16cqw, 14px);
+  }
+  .invoice strong, .invoice span { display: flex; align-items: center; gap: 6px; }
+  .invoice strong { padding-bottom: 11px; margin-bottom: 9px; color: var(--white); font-weight: 550; border-bottom: 1px dashed #383838; }
+  .invoice span { justify-content: space-between; padding-block: 5px; }
+  .invoice b { color: #dedede; font-weight: 450; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .invoice span:last-child { margin: 7px -6px -3px; padding: 7px 6px; border-radius: 5px; background: #ffffff0c; box-shadow: inset 0 0 0 1px #414141; color: var(--white); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
+  .tools span { border: 1px solid #2c2c2c; border-radius: 30px; color: #dedede; background: #141414; padding: 9px 14px; }
+  h3 { font: 500 clamp(19px, 1.75cqw, 22px)/1.25 var(--sans); letter-spacing: -.035em; text-wrap: balance; }
+  p { margin-top: 9px; color: var(--muted); font: 400 clamp(16px, 1.46cqw, 18px)/1.48 var(--sans); letter-spacing: -.018em; text-wrap: pretty; }
+  @container (max-width: 605px) {
+    .visual { width: min(100%, 340px); margin-inline: auto; min-height: 142px; }
+    .tools { align-self: center; }
+    .tools span { padding: 8px 11px; }
+  }
+</style>

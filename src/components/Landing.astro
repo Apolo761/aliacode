@@ -2,94 +2,147 @@
 import Layout from '../layouts/Layout.astro';
 import Header from './Header.astro';
 import Hero from './Hero.astro';
-import Operations from './Operations.astro';
-import Approach from './Approach.astro';
-import '../styles/narrative.css';
-import Engraving from './Engraving.astro';
+import Atmosphere from './Atmosphere.astro';
 import Logo from './Logo.astro';
-import {company,content,type Locale} from '../content/site';
-interface Props {locale:Locale}
-const {locale}=Astro.props;
-const c=content[locale];
-const forms=['vision','sales','forecast'] as const;
-// EfficientDet Lite0, score >= 0.45. Native 1140 × 760 sample, ordered left to right.
-// Publish just the measured boxes. No inference or uploads in the visitor's browser.
-const fleet=[[43,261,158,90],[188,241,265,130],[308,253,369,211],[562,274,564,368]];
+import Console from './Console.astro';
+import Workflow from './Workflow.astro';
+import Capabilities from './Capabilities.astro';
+import { company, content, type Locale } from '../content/site';
+import { narrative } from '../content/narrative';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const c = content[locale];
+const { faq } = narrative[locale];
+const integrations = [
+  ['whatsapp', 'WhatsApp'], ['stripe','stripe'], ['hubspot','HubSpot'], ['github','GitHub'],
+  ['notion','Notion'], ['shopify','shopify'], ['googlesheets','Google Sheets'], ['zapier','Zapier'],
+];
+const footer = [
+  [['voz', c.capabilities[0][0]], ['previsao', c.capabilities[1][0]], ['visao', c.capabilities[4][0]]],
+  [['sistema', c.system[0]], ['processo', c.process[0]], ['aplicacoes', c.applications[0]]],
+  [['integracoes',locale === 'en' ? 'Integrations' : 'Integrações'], ['perguntas',faq.title], ['inicio',c.top]],
+];
 ---
 <Layout locale={locale}>
   <Header locale={locale}/>
   <main id="conteudo" tabindex="-1">
     <Hero locale={locale}/>
-    <section class="wrap applications" id="aplicacoes" aria-labelledby="app-title">
-      <h2 id="app-title" class="eyebrow">{c.applications}</h2>
-      <div class="prints">
-        {forms.map((type,i)=>
-          <figure>
-            <Engraving type={type}/>
-            <figcaption>
-              <h3>{c.cases[i][0]}</h3>
-              <p>{c.cases[i][1]}</p>
-            </figcaption>
-          </figure>)}
+
+    <section class="integrations wrap" id="integracoes" aria-labelledby="tools-title">
+      <h2 id="tools-title">{c.integrations}</h2>
+      <ul>
+        {integrations.map(([slug,name]) =>
+          <li class={slug}>
+            <img loading="lazy" src={'/integrations/'+slug+'.svg'} width="28" height="28" alt=""/>
+            {name}
+          </li>
+        )}
+      </ul>
+    </section>
+
+    <section class="chapter" id="sistema" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="eyebrow">{c.system[0]}</p>
+            <h2 id="system-title">{c.system[1]} <span>{c.system[2]}</span></h2>
+          </div>
+          <p class="lead">{c.system[3]}</p>
+        </div>
+        <div class="console-frame"><Console locale={locale}/></div>
       </div>
     </section>
-    <section class="exposure" id="logistica" aria-labelledby="scene-title">
-      <div class="negative">
-        <img src="/ai/logistics-v1.webp" loading="lazy" decoding="async" width="1140" height="760" alt={c.scene.alt} />
-        <svg viewBox="0 0 1140 760" aria-hidden="true" fill="none" stroke="white">
-          {fleet.map(([x,y,w,h],i) =>
-            <g transform={'translate('+x+' '+y+')'}>
-              <rect width={w} height={h} pathLength="1" vector-effect="non-scaling-stroke" />
-              <path d={'M0 21V0H21 M'+(w-21)+' 0h21v21 M0 '+(h-21)+'v21h21 M'+(w-21)+' '+h+'h21v-21'} vector-effect="non-scaling-stroke" />
-              <text fill="white" stroke="none" x="0" y="-14">0{i+1}</text>
-            </g>)}
-        </svg>
-      </div>
-      <div class="wrap scene-copy">
-        <p class="eyebrow">{c.scene.label}</p>
-        <h2 id="scene-title">{c.scene.title}</h2>
-        <p>{c.scene.text}</p>
-        <p class="exposure-note">{c.scene.caption}</p>
+
+    <section class="chapter" id="processo" aria-labelledby="process-title">
+      <div class="wrap">
+        <div class="section-head centered">
+          <p class="eyebrow">{c.process[0]}</p>
+          <h2 id="process-title">{c.process[1]} <span>{c.process[2]}</span></h2>
+          <p class="lead">{c.process[3]}</p>
+        </div>
+        <Workflow locale={locale}/>
       </div>
     </section>
-    <Operations locale={locale}/>
-    <section class="studio wrap" id="estudio" aria-labelledby="studio-title">
-      <div>
-        <p class="eyebrow">{c.studio.label}</p>
-        <h2 id="studio-title">{c.studio.title}</h2>
-        <p>{c.studio.about}</p>
-        <p>{c.studio.craft}</p>
+
+    <section class="chapter" id="solucoes" aria-labelledby="solutions-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="eyebrow">{c.solutions[0]}</p>
+            <h2 id="solutions-title">{c.solutions[1]} <span>{c.solutions[2]}</span></h2>
+          </div>
+          <p class="lead">{c.solutions[3]}</p>
+        </div>
+        <Capabilities locale={locale}/>
       </div>
-      <picture class="studio-shot">
-        <source type="image/avif" srcset="/frames/studio-1.avif" />
-        <img src="/frames/studio-1.webp" width="840" height="1050" loading="lazy" alt="" decoding="async" />
-      </picture>
     </section>
-    <Approach locale={locale}/>
+
+    <section class="chapter" id="aplicacoes" aria-labelledby="example-title">
+      <div class="wrap">
+        <div class="section-head centered">
+          <p class="eyebrow">{c.applications[0]}</p>
+          <h2 id="example-title">{c.applications[1]} <span>{c.applications[2]}</span></h2>
+        </div>
+        <div class="story">
+          <figure class="call">
+            <div class="recording">
+              <svg viewBox="0 0 64 24" aria-hidden="true" width="64" height="24">
+                {[4,8,15,9,20,23,7,12,4,18,14,6,9,4,2].map((height,i) =>
+                  <rect x={i*4} y={(24-height)/2} width="2" height={height} rx="1" fill="currentColor"/>
+                )}
+              </svg>
+              {c.example}
+            </div>
+            <blockquote>{c.quote}</blockquote>
+            <figcaption>{c.quoteEnd}</figcaption>
+          </figure>
+          { [0,2].map(index => <p class="slot"><strong>{c.timing[index]}</strong>{c.timing[index+1]}</p>) }
+          {c.stages.map(([title, description],i) => <div class="story-stage">
+            <div><span aria-hidden="true">0{i+1}</span><h3>{title}</h3></div>
+            <p>{description}</p>
+          </div>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="perguntas" aria-labelledby="faq-title">
+      <div class="wrap questions">
+        <div class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">{faq.title}</h2>
+        </div>
+        <dl>
+          {faq.entries.map(([question,answer]) => <div><dt>{question}</dt><dd>{answer}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <section class="closing" id="encerramento" aria-labelledby="closing-title">
+      <Atmosphere/>
+      <div class="pitch">
+        <h2 id="closing-title">{c.close[0]} <span>{c.close[1]}</span></h2>
+        <p class="lead">{c.close[2]}</p>
+        <a class="button" href="#solucoes">{locale === 'en' ? 'Explore our solutions' : 'Conhecer as soluções'}</a>
+      </div>
+    </section>
   </main>
-  <footer class="closing">
-    <img loading="lazy" decoding="async" src="/frames/sp-iss-1.webp" alt="" width="1000" height="697" />
+  <footer>
     <div class="wrap">
-      <Logo large/>
-      <div class="colophon">
-        <p class="footer-company">{company.legalName}<br/>CNPJ {company.cnpj}</p>
-        <a class="credit" href="https://science.nasa.gov/earth/earth-observatory/sao-paulo-brazil-at-night-3427/" rel="noreferrer">
-          {c.night} · NASA / ISS006-E-44689
-        </a>
+      <div class="footer-grid">
+        <div>
+          <a href="#inicio" aria-label={c.home}><Logo /></a>
+          <p>{c.footer}</p>
+        </div>
+        {footer.map((group,i) =>
+          <div>
+            <h2>{c.footerLabels[i]}</h2>
+            {group.map(([id,label]) => <a href={'#'+id}>{label}</a>)}
+          </div>
+        )}
       </div>
+      <p class="footer-company"><span>© {new Date().getFullYear()} {company.legalName}</span><span>CNPJ {company.cnpj}</span></p>
+      <Logo large/>
     </div>
   </footer>
-  <script>
-    // All copy and frames are present without scripting. Only the entrance is enhanced.
-    const scene = document.querySelector('.negative')!;
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const enter = new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
-          scene.classList.add('exposed');
-          enter.disconnect();
-        }
-      },{ threshold:.24 });
-      enter.observe(scene);
-    }
-  </script>
 </Layout>
