@@ -27,7 +27,7 @@ async function checkSections(page: Page) {
   await expect(questions).toHaveCount(7);
   expect(new Set(await questions.allInnerTexts()).size).toBe(7);
   await expect(page.locator('#encerramento h2')).toHaveText(/\S/);
-  await expect(page.locator('#encerramento a, #encerramento canvas')).toHaveCount(0);
+  await expect(page.locator('#encerramento :is(a, .atmosphere, img, canvas:not([aria-hidden="true"]))')).toHaveCount(0);
   await expect(page.locator('#encerramento .signature svg').first()).toBeVisible();
   const company = page.locator('footer .footer-company');
   await company.scrollIntoViewIfNeeded();
@@ -48,6 +48,54 @@ test('the entire page reads on scroll without a click or an inference runtime', 
   await checkSections(page);
   expect(requests.filter(url => /\.wasm$|\.tflite$|vision_bundle|\/api\/|intent\.|brief\./.test(url))).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('the code wave moves without a pointer and rests offscreen or with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const center = (selector: string) => page.locator(selector).evaluate(el =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await center('#integracoes');
+  const wave = page.locator('#integracoes canvas.code-art');
+  await expect(wave).toHaveAttribute('aria-hidden', 'true');
+  await expect(wave).toHaveCSS('pointer-events', 'none');
+  await expect(wave).toHaveClass(/\bin-frame\b/);
+
+  // Compare tiny copies inside the browser, without exporting full frames.
+  const sample = await wave.evaluateHandle((canvas: HTMLCanvasElement) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    ctx.canvas.width = 128;
+    ctx.canvas.height = 40;
+    let last: Uint8ClampedArray | undefined;
+    return () => {
+      ctx.fillRect(0, 0, 128, 40); // Match the dark backdrop even for transparent glyphs.
+      ctx.drawImage(canvas, 0, 0, 128, 40);
+      const pixels = ctx.getImageData(0, 0, 128, 40).data;
+      const before = last;
+      last = pixels;
+      if (!before) return 0;
+      let changed = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (Math.abs(pixels[i] - before[i]) > 8) changed++;
+      }
+      return changed;
+    };
+  });
+  const changes = () => sample.evaluate(read => read());
+  for (let i = 0; i < 2; i++) await expect.poll(changes).toBeGreaterThan(32);
+
+  await center('#processo');
+  await expect(wave).not.toHaveClass(/\bin-frame\b/);
+  await changes();
+  await page.evaluate(async () => {
+    for (let i = 0; i < 12; i++) await new Promise<number>(resolve => requestAnimationFrame(resolve));
+  });
+  expect(await changes()).toBe(0);
+  await center('#integracoes');
+  await expect(wave).toHaveClass(/\bin-frame\b/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(wave).toBeHidden();
+  await expect(wave).not.toHaveClass(/\bin-frame\b/);
 });
 
 test('scroll reveals the studio, solutions and process illustrations only once', async ({ page }) => {

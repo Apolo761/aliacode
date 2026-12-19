@@ -1,0 +1,139 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the phase of each loop when the illustration leaves the viewport.
+     The one-off drawing animations live on separate elements in the components. */
+  .capabilities article, #engenharia ol, .workflow article { --loop: paused; }
+  .capabilities article.in-frame, #engenharia ol.in-frame, .workflow article.in-frame { --loop: running; }
+
+  #voz svg > g {
+    transform-origin: 160px 62px;
+    animation: speech 3.8s ease-in-out infinite var(--loop);
+  }
+  @keyframes speech {
+    0%, 37%, 77%, 100% { transform: scaleY(1); }
+    9%, 50% { transform: scaleY(.63); }
+    19%, 57%, 87% { transform: scaleY(.93); }
+    26%, 68%, 94% { transform: scaleY(.78); }
+    41% { transform: scaleY(.88); }
+  }
+
+  .projection svg {
+    mask: linear-gradient(90deg, #000a 33%, black, #000a 67%) 100% 0 / 330% 100%;
+    animation: forecast 4.2s ease-in-out infinite var(--loop);
+  }
+  @keyframes forecast {
+    0% { mask-position: 100% 0; }
+    82%, 100% { mask-position: 0 0; }
+  }
+
+  .invoice, .tools span, #acessos .visual { position: relative; }
+  .invoice::before, .tools span::before, #acessos .visual::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .invoice::before {
+    inset: 0 4% auto;
+    height: 15%;
+    background: linear-gradient(transparent, #fff2);
+    border-bottom: 1px solid #fffa;
+    animation: verify-fields 5s ease-in-out 1.8s infinite var(--loop);
+  }
+  @keyframes verify-fields {
+    0%, 40%, 100% { opacity: 0; }
+    8%, 32% { opacity: 1; }
+    40%, 100% { transform: translateY(500%); }
+  }
+  .tools span::before {
+    inset: -1px;
+    border-radius: inherit;
+    background: #fff1;
+    border: 1px solid #fff8;
+    animation: handoff 4.6s ease-in-out infinite var(--loop);
+    animation-delay: calc(1s + 6 * (var(--group, 0ms) + var(--beat, 0ms)));
+  }
+  @keyframes handoff {
+    0%, 23%, 100% { opacity: 0; }
+    10% { opacity: 1; }
+  }
+
+  /* Leave the damaged bearing registered to the inspection marks. */
+  #visao svg > g:not(:nth-of-type(2)) > g {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mill 5s ease-in-out infinite alternate var(--loop);
+  }
+  #visao svg > g:last-of-type > g { animation-delay: 1.25s; }
+  @keyframes mill {
+    0% { transform: rotate(0); }
+    60%, 100% { transform: rotate(120deg); }
+  }
+  #acessos .visual::before {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: 50%;
+    aspect-ratio: 1;
+    border: 1px solid;
+    border-radius: 50%;
+    animation: perimeter 3.6s ease-out 1.2s infinite var(--loop);
+  }
+  @keyframes perimeter {
+    0% { transform: scale(.44); }
+    12% { opacity: .52; }
+    76%, 100% { transform: scale(1.12); opacity: 0; }
+  }
+
+  /* Each fifth of the cycle gives one node time to act and pass on the signal. */
+  #engenharia li { --phase: 0s; }
+  #engenharia li:nth-child(2) { --phase: 1.4s; }
+  #engenharia li:nth-child(3) { --phase: 2.8s; }
+  #engenharia li:nth-child(4) { --phase: 4.2s; }
+  #engenharia li:nth-child(5) { --phase: 5.6s; }
+  #engenharia li svg { animation: process-step 7s ease-in-out var(--phase) infinite var(--loop); }
+  @keyframes process-step {
+    0%, 20%, 100% { transform: scale(1); }
+    8% { transform: scale(1.08); stroke-width: 1.8; }
+  }
+  #engenharia li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    opacity: 0;
+    z-index: 1;
+    left: calc(50% + var(--size) / 2);
+    top: calc(var(--size) / 2 - 1px);
+    width: calc(100% - var(--size));
+    height: 3px;
+    background: linear-gradient(var(--direction, 90deg), transparent, white 85%, transparent) no-repeat;
+    background-size: 45% 100%;
+    animation: transit 7s linear var(--phase) infinite var(--loop);
+  }
+  @media (max-width: 980px) {
+    #engenharia li:not(:last-child)::before {
+      --direction: 180deg;
+      left: calc(var(--size) / 2 - 1px);
+      top: var(--size);
+      width: 3px;
+      height: calc(100% - var(--size));
+      background-size: 100% 45%;
+    }
+  }
+  @keyframes transit {
+    0%, 10% { background-position: -100% -100%; opacity: 0; }
+    11%, 21% { opacity: 1; }
+    22%, 100% { background-position: 200% 200%; opacity: 0; }
+  }
+
+  .workflow article:first-child svg { animation: untangle 7s ease-in-out infinite var(--loop); }
+  .workflow article:nth-child(2) svg { animation: orbit 16s linear infinite var(--loop); }
+  .workflow article:last-child svg { animation: align-layers 9s ease-in-out infinite var(--loop); }
+  @keyframes untangle {
+    25% { transform: skewY(-7deg) scaleY(1.12); }
+    75% { transform: skewY(9deg) scaleY(.78); }
+  }
+  @keyframes orbit { to { transform: rotate(1turn); } }
+  @keyframes align-layers {
+    25% { transform: perspective(480px) rotateX(24deg) rotateY(-18deg); }
+    75% { transform: perspective(480px) rotateX(-24deg) rotateY(18deg); }
+  }
+}

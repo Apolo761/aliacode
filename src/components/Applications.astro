@@ -21,41 +21,44 @@ const signal = Array.from({length:77},(_,i) => {
     <div>
       {stories.map(([category,title,scene,detail],index) => (
         <article data-motion>
-          <svg class="plate" viewBox="0 0 720 500" fill="none" stroke="currentColor" aria-hidden="true">
-            {index === 0 &&
-              <g>
-                <defs>
-                  <pattern id="sample-grid" width="40" height="40" patternUnits="userSpaceOnUse" x="0" y="10">
-                    <path d="M0 40V0H40" stroke="#222"/>
-                  </pattern>
-                  <path id="spectrum" d={signal} stroke-width="3"/>
-                </defs>
-                <rect width="720" height="500" fill="url(#sample-grid)" stroke="none"/>
-                <path d="M40 250H680M360 50V450" stroke="#888" stroke-dasharray="2 5"/>
-                <use href="#spectrum" stroke="#555"/>
-                <use class="speak" href="#spectrum"/>
-                <path d="M55 423H665M55 77H665" stroke-dasharray="1 9" stroke-width="7"/>
-              </g>
-            }
-            {index === 1 &&
-              <g>
-                <image href="/frames/inspection-1.svg" width="720" height="500"/>
-                <path class="scan" d="M50 250H670" stroke-width="2" stroke-dasharray="4 3"/>
-                <path class="mark" transform="translate(534 258)" stroke-width="2.5" d="M0 21V0H21M59 0H80V21M80 59V80H59M21 80H0V59"/>
-              </g>
-            }
-            {index === 2 &&
-              <g>
-                <image href="/frames/network-1.svg" width="720" height="500"/>
-                <path class="route" d={route} stroke-width="3.5" stroke-linejoin="round" pathLength="1"/>
-                {stops.map(([cx,cy]) => <g>
-                  <circle cx={cx} cy={cy} r="16" fill="#050505" stroke-width="1.4"/>
-                  <circle cx={cx} cy={cy} r="6" fill="currentColor"/>
-                </g>)}
-              </g>
-            }
-            <path d="M38 18H18V38 M682 18H702V38 M38 482H18V462 M682 482H702V462" stroke-width="1.6"/>
-          </svg>
+          <div class="illustration">
+            <svg class="plate" viewBox="0 0 720 500" fill="none" stroke="currentColor" aria-hidden="true">
+              {index === 0 &&
+                <g>
+                  <defs>
+                    <pattern id="sample-grid" width="40" height="40" patternUnits="userSpaceOnUse" x="0" y="10">
+                      <path d="M0 40V0H40" stroke="#222"/>
+                    </pattern>
+                    <path id="spectrum" d={signal} stroke-width="3"/>
+                  </defs>
+                  <rect width="720" height="500" fill="url(#sample-grid)" stroke="none"/>
+                  <path d="M40 250H680M360 50V450" stroke="#888" stroke-dasharray="2 5"/>
+                  <g class="spectrum">
+                    <use href="#spectrum" stroke="#555"/>
+                    <use class="speak" href="#spectrum"/>
+                  </g>
+                  <path d="M55 423H665M55 77H665" stroke-dasharray="1 9" stroke-width="7"/>
+                </g>
+              }
+              {index === 1 &&
+                <g>
+                  <image href="/frames/inspection-1.svg" width="720" height="500"/>
+                  <path class="mark" transform="translate(534 258)" stroke-width="2.5" d="M0 21V0H21M59 0H80V21M80 59V80H59M21 80H0V59"/>
+                </g>
+              }
+              {index === 2 &&
+                <g>
+                  <image href="/frames/network-1.svg" width="720" height="500"/>
+                  <path class="route" d={route} stroke-width="3.5" stroke-linejoin="round" pathLength="1"/>
+                  {stops.map(([cx,cy]) => <g>
+                    <circle cx={cx} cy={cy} r="16" fill="#050505" stroke-width="1.4"/>
+                    <circle cx={cx} cy={cy} r="6" fill="currentColor"/>
+                  </g>)}
+                </g>
+              }
+              <path d="M38 18H18V38 M682 18H702V38 M38 482H18V462 M682 482H702V462" stroke-width="1.6"/>
+            </svg>
+          </div>
           <p class="folio">0{index+1} &nbsp; / &nbsp; {category}</p>
           <h3>{title}</h3>
           <p class="lead">{scene} {detail}</p>
@@ -69,7 +72,6 @@ const signal = Array.from({length:77},(_,i) => {
   .section-head { position:sticky; top:max(116px,21svh); }
   article + article { margin-top:var(--space); }
   .plate { width:100%; height:auto; background:#080808; border:1px solid var(--line); }
-  .scan { opacity:0; }
   .folio { margin:30px 0 16px; color:#aaa; }
   h3 { font:400 clamp(32px,3vw,48px)/1.08 var(--display); letter-spacing:-.04em; text-wrap:balance; }
   .lead { margin-top:14px; text-wrap:pretty; }
@@ -80,15 +82,9 @@ const signal = Array.from({length:77},(_,i) => {
   }
   @media (prefers-reduced-motion:no-preference) {
     .is-visible .speak { animation:read 1.75s ease-in-out backwards; }
-    .is-visible .scan { animation:inspect 1.55s var(--ease) both; }
     .is-visible .mark { animation:acquire .45s .78s backwards; }
     .is-visible .route { stroke-dasharray:1; animation:plot 2.2s var(--ease) backwards; }
     @keyframes read { from { clip-path:inset(0 100% 0 0); } }
-    @keyframes inspect {
-      0% { transform:translateY(198px); opacity:0; }
-      25% { opacity:.91; }
-      100% { transform:translateY(-200px); opacity:0; }
-    }
     @keyframes acquire { from { opacity:0; } }
     @keyframes plot { from { stroke-dashoffset:1; } }
   }

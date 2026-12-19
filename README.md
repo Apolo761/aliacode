@@ -4,7 +4,9 @@ Site institucional da AliaCode em [português](https://aliacode.com/) e [inglês
 
 ## Experiência
 
-A abertura usa um retrato criado com IA. Uma camada de caracteres acompanha as áreas claras da imagem e reage ao movimento do mouse. A animação para após a entrada ou quando o ponteiro fica parado. Com movimento reduzido, os caracteres são estáticos. Sem JavaScript ou Canvas, permanecem o retrato e todo o conteúdo em HTML.
+A abertura usa um retrato criado com IA. Os caracteres acompanham as áreas claras da imagem, mudam lentamente e reagem ao mouse. Ao rolar, eles formam a onda das integrações, o nó do manifesto, as camadas do estúdio, os exemplos de aplicação, a digital de governança e a onda final.
+
+As animações abaixo da abertura carregam na primeira rolagem ou após 1,9 segundo. A página pausa os ciclos fora da área visível e em abas ocultas. Com movimento reduzido, o retrato mantém os caracteres estáticos e as demais ilustrações usam sua versão vetorial. O conteúdo continua disponível sem JavaScript ou Canvas.
 
 O cabeçalho translúcido mantém a marca à esquerda, a navegação no centro e o link de aplicações e a troca de idioma à direita. Em telas de até 860 px, o menu hambúrguer reúne os links e o atalho para as aplicações. O idioma continua visível no cabeçalho. O menu usa HTML nativo e funciona mesmo sem JavaScript.
 
@@ -22,6 +24,7 @@ A apresentação do estúdio, os exemplos e o encerramento usam ilustrações ve
 | --- | --- |
 | Textos e metadados | [site.ts](src/content/site.ts), [narrative.ts](src/content/narrative.ts), [Layout.astro](src/layouts/Layout.astro) |
 | Abertura e encerramento | [Hero.astro](src/components/Hero.astro), [Atmosphere.astro](src/components/Atmosphere.astro), [Signature.astro](src/components/Signature.astro) |
+| Movimento e caracteres | [motion.ts](src/lib/motion.ts), [artwork.ts](src/lib/artwork.ts), [motion.css](src/styles/motion.css) |
 | Cabeçalho e etapas de desenvolvimento | [Header.astro](src/components/Header.astro), [Workflow.astro](src/components/Workflow.astro) |
 | Soluções ilustradas | [Capabilities.astro](src/components/Capabilities.astro) |
 | Estúdio, engenharia e aplicações | [StudioArt.astro](src/components/StudioArt.astro), [Engineering.astro](src/components/Engineering.astro), [Applications.astro](src/components/Applications.astro) |

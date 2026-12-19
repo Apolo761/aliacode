@@ -153,6 +153,23 @@ const [governance, question, limit, ...rules] = c.governance;
 <script>
   import '../lib/navigation';
 
+  // Keep the second set of illustrations out of the initial rendering path.
+  if ('IntersectionObserver' in window) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const load = () => {
+      if (motion.matches) {
+        motion.removeEventListener('change', load);
+        import('../lib/motion').catch(() => { /* The original SVGs remain visible offline. */ });
+      }
+    };
+    motion.addEventListener('change', load);
+    if (scrollY) load();
+    else {
+      window.addEventListener('scroll', load, { once:true, passive:true });
+      setTimeout(load, 1900);
+    }
+  }
+
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const enter = new IntersectionObserver(entries => {
       for (const { isIntersecting, target } of entries) {

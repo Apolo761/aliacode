@@ -1,0 +1,75 @@
+@import './capabilities-motion.css';
+@import './diagrams.css';
+
+.code-art {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-art { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The first ribbon bridges the two existing margins without shifting content. */
+  .integrations:has(.ribbon) { border-color: transparent; }
+  .code-art { opacity: 0; transition: opacity .55s ease-out; }
+  .code-art.painted { opacity: 1; }
+  .studio-art.is-visible .code-art { transition-delay: .4s; }
+  .stories .is-visible .code-art { transition-delay: .9s; }
+  .stories .is-visible .map { transition-delay: 1.6s; }
+  .code-art.ribbon {
+    top: auto;
+    bottom: auto;
+    height: calc(var(--space) * 1.54);
+    translate: 0 calc(-50% - var(--space));
+    mask-image: linear-gradient(transparent, black 16% 84%, transparent);
+  }
+  .manifesto .wrap, .safeguards .section-head, .studio-art, .illustration, .signature { position: relative; }
+  .manifesto .code-art {
+    top: 14%;
+    width: 20%;
+    height: 86%;
+  }
+  .safeguards .code-art {
+    top: calc(100% + 30px);
+    width: min(90%, 350px);
+    height: clamp(132px, 13vw, 190px);
+  }
+  @media (max-width:800px) {
+    .manifesto .code-art {
+      left: auto;
+      top: -38px;
+      width: min(26%, 120px);
+      height: 90px;
+    }
+    .safeguards .code-art {
+      left: auto;
+      top: -14px;
+      width: min(30%, 130px);
+      height: 64px;
+    }
+  }
+  .studio-art, .illustration { --running: paused; }
+  .studio-art.in-frame, .illustration.in-frame { --running: running; }
+  .studio-art g:has(> .top) { animation: hover-plate 6s ease-in-out infinite var(--running); }
+  .studio-art use[href="#trace"]:last-child { animation: transfer 2.2s linear infinite var(--running); }
+  .illustration .spectrum {
+    transform-origin: 360px 250px;
+    animation: amplitude 3s ease-in-out infinite var(--running);
+  }
+  .signature svg { transition: opacity .55s ease-out; }
+  .signature:has(.painted) svg { opacity: .16; }
+  @keyframes transfer { to { stroke-dashoffset: -136; } }
+  @keyframes hover-plate { 50% { translate: 0 -15px; } }
+  @keyframes amplitude {
+    12%, 48%, 80% { scale: 1 .83; }
+    27%, 67% { scale: 1 1.12; }
+  }
+}

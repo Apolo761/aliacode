@@ -165,7 +165,7 @@ async function home(page: Page, locale: Locale) {
   await expect(page.locator('#perguntas details p')).toHaveCount(7);
   await expect(page.locator('#encerramento h2')).toBeVisible();
   await expect(page.locator('#encerramento .signature svg').first()).toBeVisible();
-  await expect(page.locator('#encerramento a, #encerramento canvas')).toHaveCount(0);
+  await expect(page.locator('#encerramento :is(a, .atmosphere, img, canvas:not([aria-hidden="true"]))')).toHaveCount(0);
   await expect(page.locator('a.button')).toHaveCount(1);
   for (const cta of await page.locator('a.button, a.header-cta').all()) {
     await expect(cta).toHaveText(/\S/);
