@@ -70,7 +70,7 @@ test('scroll reveals the studio, solutions and process illustrations only once',
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
       return el.closest('section')!.id;
     });
-    await expect.poll(() => starts.evaluate(events => events.includes(id))).toBe(true);
+    await expect.poll(() => starts.jsonValue()).toContain(id);
   }
   await page.evaluate(() => document.querySelector('.studio-photo')!.scrollIntoView({ behavior: 'instant' }));
   await expect(page.locator('.studio-photo')).toBeInViewport();
